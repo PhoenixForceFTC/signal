@@ -72,7 +72,7 @@ npm run lint
 npm run build
 ```
 
-`npm run build` also type checks.
+`npm run build` also type checks. GitHub Actions runs all three on every pull request.
 
 ## License
 
