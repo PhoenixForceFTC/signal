@@ -22,7 +22,19 @@ The JSON format is the only contract between Studio and Core. Exported Java does
 | `storage.ts` | Saved patterns in local storage |
 | `controller.ts`, `usePlayback.ts` | Optional browser rumble |
 
-Inside `domain/`: `pattern.ts` validates and serializes, `transform.ts` edits and scales, `java.ts` exports, `playback.ts` prepares timing, and `presets.ts` holds the starting points.
+Inside `domain/`:
+
+| File | Job |
+| --- | --- |
+| `pattern.ts` | Validates and serializes |
+| `transform.ts` | Edits steps and applies overall intensity and speed |
+| `history.ts` | Undo and redo |
+| `timeline.ts` | Timeline maths: step positions, snapping, drag-to-value conversion |
+| `java.ts` | Java export |
+| `playback.ts` | Splits patterns into browser rumble effects |
+| `presets.ts` | The preset library |
+
+How the editor behaves, and why, is in [interaction-design.md](interaction-design.md).
 
 ## Decisions
 

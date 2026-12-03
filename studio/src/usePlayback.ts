@@ -3,9 +3,14 @@ import { findRumble } from "./controller";
 import { totalDurationMs, type Pattern } from "./domain/pattern";
 import { toSegments } from "./domain/playback";
 
-/** Moves the playhead in real time and, if a controller can rumble, rumbles it in step. */
+/**
+ * Moves the playhead in real time and, if a controller can rumble, rumbles it in step.
+ * Stopping cancels the next frame and tells the controller to stop at once,
+ * and playback also stops when the page is hidden or the component goes away.
+ */
 export function usePlayback(onRumbleError: () => void) {
   const [elapsedMs, setElapsedMs] = useState<number | null>(null);
+  const [onController, setOnController] = useState(false);
   const frame = useRef<number | null>(null);
 
   const stop = useCallback(() => {
@@ -13,10 +18,18 @@ export function usePlayback(onRumbleError: () => void) {
     cancelAnimationFrame(frame.current);
     frame.current = null;
     setElapsedMs(null);
+    setOnController(false);
     findRumble()?.reset().catch(() => undefined); // Nothing to stop if the controller just left.
   }, []);
 
-  useEffect(() => stop, [stop]);
+  useEffect(() => {
+    const stopWhenHidden = () => document.hidden && stop();
+    document.addEventListener("visibilitychange", stopWhenHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", stopWhenHidden);
+      stop();
+    };
+  }, [stop]);
 
   function play(pattern: Pattern) {
     stop();
@@ -53,8 +66,9 @@ export function usePlayback(onRumbleError: () => void) {
       frame.current = requestAnimationFrame(tick);
     };
     setElapsedMs(0); // Shows Stop at once, without waiting for the first frame.
+    setOnController(rumble !== null);
     frame.current = requestAnimationFrame(tick);
   }
 
-  return { elapsedMs, play, stop };
+  return { elapsedMs, onController, play, stop };
 }

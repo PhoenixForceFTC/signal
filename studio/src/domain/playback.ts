@@ -23,9 +23,3 @@ export function toSegments(pattern: Pattern): Segment[] {
   }
   return segments;
 }
-
-/** Picks a round spacing that gives a time axis at most 8 intervals. */
-export function tickIntervalMs(totalMs: number): number {
-  const choices = [50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000];
-  return choices.find((interval) => totalMs / interval <= 8) ?? 100_000;
-}

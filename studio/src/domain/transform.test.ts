@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validatePattern, type Pattern } from "./pattern";
-import { applyAdjustments, insertStep, moveStep, removeStep, updateStep } from "./transform";
+import { applyAdjustments, duplicateStep, insertStep, linkMotors, motorsLinked, moveStep, removeStep, updateStep } from "./transform";
 
 const a = { motor1: 1, motor2: 0.5, durationMs: 100 };
 const b = { motor1: 0, motor2: 0, durationMs: 75 };
@@ -47,5 +47,17 @@ describe("step editing", () => {
     moveStep(pattern, 0, 2);
     removeStep(pattern, 0);
     expect(pattern.steps).toEqual([a, b, c]);
+  });
+});
+
+describe("motor linking and duplicating", () => {
+  it("duplicates right after the original", () => expect(duplicateStep(pattern, 0).steps).toEqual([a, a, b, c]));
+  it("ignores a missing step", () => expect(duplicateStep(pattern, 9)).toBe(pattern));
+  it("knows when motors are linked", () => {
+    expect(motorsLinked(pattern)).toBe(false);
+    expect(motorsLinked(linkMotors(pattern))).toBe(true);
+  });
+  it("links at the stronger power", () => {
+    expect(linkMotors(pattern).steps[0]).toEqual({ motor1: 1, motor2: 1, durationMs: 100 });
   });
 });

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { tickIntervalMs, toSegments } from "./playback";
+import { toSegments } from "./playback";
 
 it("gives each step a start time and splits steps longer than 5 seconds", () => {
   const segments = toSegments({
@@ -17,9 +17,3 @@ it("gives each step a start time and splits steps longer than 5 seconds", () => 
     { startMs: 5100, durationMs: 1000, motor1: 0, motor2: 1 },
   ]);
 });
-
-it.each([
-  [320, 50],
-  [1100, 200],
-  [640_000, 100_000],
-])("a %i ms pattern gets ticks every %i ms", (total, expected) => expect(tickIntervalMs(total)).toBe(expected));

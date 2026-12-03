@@ -11,14 +11,15 @@ SIGNAL is LAB–001 from 10100 Labs, an initiative of FTC Team 10100, Phoenix Fo
 
 | Part | State |
 | --- | --- |
-| SIGNAL Studio, the browser pattern designer | Working, version 0.1 |
+| SIGNAL Studio, the browser pattern designer | Working, version 0.2 |
 | Pattern specification | Version 1 |
 | SIGNAL Core, the Java library | Not started |
 
 What has been checked:
 
-- **Automated tests:** pattern validation, transforms, storage and Java export.
+- **Automated tests:** pattern validation, transforms, undo history, timeline maths, presets, storage and Java export.
 - **Compiled:** exported Java, against the FTC SDK 12.0.0 RobotCore API.
+- **In a browser:** the editor at desktop, tablet and phone widths, with mouse and keyboard. Touch was not tested on a real device.
 - **Simulated only:** browser controller playback, using a fake controller.
 - **Not tested yet:** any physical controller, Driver Station or robot.
 
@@ -36,8 +37,9 @@ Open the address it prints. Studio has no server and no accounts. Saved patterns
 
 ## Put a pattern on your robot
 
-1. Pick a preset and adjust it.
-2. Choose **Download .java** and put the file in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
+1. **Choose** a preset, or start a new pattern.
+2. **Shape** it. Drag a step's top edge to change its strength and its right edge to change its length, or type exact values.
+3. **Export** it. Choose **Copy Java** and save it as a new file in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
 3. Call it once when something happens:
 
 ```java

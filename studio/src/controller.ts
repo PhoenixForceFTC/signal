@@ -2,7 +2,8 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Optional controller rumble through the browser's Gamepad API.
- * This is a preview only. It does not go through the FTC Driver Station and may feel different.
+ * Everything here reports what the browser says. Nothing is assumed or simulated.
+ * It does not go through the FTC Driver Station and may feel different.
  */
 
 export type ControllerStatus = "unsupported" | "none" | "no-rumble" | "ready";
@@ -20,17 +21,27 @@ function connectedGamepads(): Gamepad[] {
   }
 }
 
-/** Finds the first connected controller that can rumble. */
-export function findRumble(): GamepadHapticActuator | null {
-  if (!browserCanRumble) return null;
+function rumbleGamepad(): Gamepad | undefined {
+  if (!browserCanRumble) return undefined;
   // Browsers return no actuator for controllers without rumble, whatever the TypeScript types say.
-  return connectedGamepads().find((gamepad) => gamepad.vibrationActuator)?.vibrationActuator ?? null;
+  return connectedGamepads().find((gamepad) => gamepad.vibrationActuator);
+}
+
+/** The first connected controller that can rumble. */
+export function findRumble(): GamepadHapticActuator | null {
+  return rumbleGamepad()?.vibrationActuator ?? null;
 }
 
 function readStatus(): ControllerStatus {
   if (!browserCanRumble) return "unsupported";
-  if (findRumble()) return "ready";
+  if (rumbleGamepad()) return "ready";
   return connectedGamepads().length > 0 ? "no-rumble" : "none";
+}
+
+/** The name the browser gives the controller, shortened. Browsers add vendor codes in brackets. */
+function readName(): string {
+  const id = rumbleGamepad()?.id ?? "";
+  return id.replace(/\s*\(.*\)\s*$/, "").trim() || id;
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -42,6 +53,9 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-export function useControllerStatus(): ControllerStatus {
-  return useSyncExternalStore(subscribe, readStatus);
+export function useController(): { status: ControllerStatus; name: string } {
+  return {
+    status: useSyncExternalStore(subscribe, readStatus),
+    name: useSyncExternalStore(subscribe, readName),
+  };
 }

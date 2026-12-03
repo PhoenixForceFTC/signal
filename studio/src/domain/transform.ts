@@ -54,3 +54,26 @@ export function moveStep(pattern: Pattern, from: number, to: number): Pattern {
 function roundPower(power: number): number {
   return Math.round(power * 100) / 100;
 }
+
+/** Puts a copy of a step right after it. */
+export function duplicateStep(pattern: Pattern, index: number): Pattern {
+  const step = pattern.steps[index];
+  return step ? insertStep(pattern, index + 1, step) : pattern;
+}
+
+/** True when every step drives both motors at the same power. */
+export function motorsLinked(pattern: Pattern): boolean {
+  return pattern.steps.every((step) => step.motor1 === step.motor2);
+}
+
+/** Drives both motors at the stronger of the two powers, step by step. */
+export function linkMotors(pattern: Pattern): Pattern {
+  if (motorsLinked(pattern)) return pattern;
+  return {
+    ...pattern,
+    steps: pattern.steps.map((step) => {
+      const power = Math.max(step.motor1, step.motor2);
+      return { ...step, motor1: power, motor2: power };
+    }),
+  };
+}
