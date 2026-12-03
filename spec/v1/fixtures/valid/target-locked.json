@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Target locked",
+  "description": "Two crisp pulses on both motors.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 120
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 80
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 120
+    }
+  ]
+}
