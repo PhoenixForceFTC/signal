@@ -64,14 +64,13 @@ These scale every step on export and playback. The steps keep their own values, 
 
 ## Preview
 
-Play always animates the playhead and highlights the playing step in the accent colour. Beside Play, two outputs are listed separately, each with a square: hollow when unavailable, ink when available, accent while it is actually playing.
+Play always animates the playhead and highlights the playing step in the accent colour. Beside Play, **Preview on** picks where else it plays: Auto, Controller, Phone vibration, Sound or Screen only. Each option says in one line what it keeps and what it loses, because a phone cannot show strength and a speaker cannot be felt.
 
-- **Screen:** always available.
-- **Controller:** what the browser reports. Either it cannot rumble at all, no controller was found, the controller has no usable rumble, or it names the controller that will rumble. It turns to the accent only while the browser is sending rumble to it.
+- **Auto** uses a controller with rumble if one is connected, then phone vibration on touch devices, then the screen. It never picks Sound.
+- **Unavailable outputs** stay in the menu with a short reason ("none found", "not supported"). Picking one says Play will use the screen, and why.
+- **Four facts** are listed for the chosen output: whether the browser has the API, what hardware it reports, what the browser said about playback, and whether you felt it. Studio asks "Did you feel it?" after a controller or vibration preview, because no browser can tell.
 
-Nothing is guessed or simulated. A controller rumbled by the browser is still not the Driver Station path.
-
-Playback stops when you press Stop or Space, edit anything, hide the tab or leave the page. Stopping sends the browser's reset to the controller straight away.
+Nothing is guessed or simulated. Playback stops when you press Stop or Space, edit anything, change the output, hide the tab or leave the page. A controller that disconnects stops rumbling, and the screen carries on. The details are in [preview.md](preview.md).
 
 ## Export
 
@@ -94,3 +93,4 @@ Playback stops when you press Stop or Space, edit anything, hide the tab or leav
 - **Short steps:** rumble motors take time to spin up and down, so very short steps, roughly under 50 ms, may blur or not be felt. The heavy motor (motor 1) is likely slower than the light one.
 - **Controllers differ.** The SDK sample notes that some controllers only respond to motor 1, at full power. The Logitech F310 has no rumble at all.
 - **Browser preview is not the robot.** Chromium browsers play at most 5 seconds per effect, so Studio splits longer steps. Firefox and some others cannot rumble at all. Browser timing and motor response may differ from the Driver Station path.
+- **Phones are not controllers.** Phone vibration is on or off, with one motor. Safari, and so every iPhone browser, has no vibration API.

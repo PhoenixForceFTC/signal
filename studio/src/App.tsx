@@ -1,11 +1,10 @@
 import { useEffect, useEffectEvent, useState, type ChangeEvent } from "react";
 import { ExportPanel } from "./components/ExportPanel";
 import { PresetPicker } from "./components/PresetPicker";
-import { PreviewStatus } from "./components/PreviewStatus";
+import { PreviewOutput } from "./components/PreviewOutput";
 import { Slider } from "./components/Slider";
 import { StepControls } from "./components/StepControls";
 import { Timeline } from "./components/Timeline";
-import { useController } from "./controller";
 import { createHistory, record, redo, undo, type History } from "./domain/history";
 import { javaClassName, toJava } from "./domain/java";
 import {
@@ -21,7 +20,7 @@ import { mapTime, stepIndexAt } from "./domain/timeline";
 import { applyAdjustments, linkMotors, motorsLinked, NO_ADJUSTMENTS, type Adjustments } from "./domain/transform";
 import { downloadText } from "./files";
 import { loadPatterns, savePatterns } from "./storage";
-import { usePlayback } from "./usePlayback";
+import { usePreview } from "./preview/usePreview";
 
 /** Where the pattern being edited came from. Presets themselves never change. */
 interface Source {
@@ -62,8 +61,7 @@ export function App() {
   const [separateMotors, setSeparateMotors] = useState(false);
   const [snapMs, setSnapMs] = useState(10);
   const [message, setMessage] = useState(library.problem ?? "");
-  const controller = useController();
-  const playback = usePlayback(() => setMessage("The browser could not rumble this controller."));
+  const preview = usePreview();
 
   const { pattern, adjustments, source } = history.present;
   const selected = Math.min(selectedRaw, pattern.steps.length - 1);
@@ -78,7 +76,7 @@ export function App() {
   const className = javaClassName(output.name);
   const errors = check.ok ? [] : [...check.errors, ...(validatePattern(pattern).ok ? [SPEED_HINT] : [])];
 
-  const elapsed = playback.elapsedMs;
+  const elapsed = preview.state.elapsedMs;
   const activeStep = elapsed === null ? -1 : stepIndexAt(output, elapsed);
   const playheadMs = elapsed === null ? null : mapTime(output, pattern, elapsed);
 
@@ -90,7 +88,7 @@ export function App() {
   }, [isEdited]);
 
   function commit(next: Doc, mergeKey?: string) {
-    playback.stop();
+    preview.stop();
     setHistory((current) => record(current, next, mergeKey ?? null));
   }
 
@@ -117,16 +115,17 @@ export function App() {
   }
 
   const undoChange = () => {
-    playback.stop();
+    preview.stop();
     setHistory(undo);
     setMessage("");
   };
   const redoChange = () => {
-    playback.stop();
+    preview.stop();
     setHistory(redo);
     setMessage("");
   };
-  const togglePlay = () => (elapsed === null ? check.ok && playback.play(output) : playback.stop());
+  // Playback only ever starts here, from a click or a key press, never from an edit.
+  const togglePlay = () => (elapsed === null ? check.ok && preview.play(output) : preview.stop());
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
@@ -284,11 +283,14 @@ export function App() {
             >
               {elapsed === null ? "▶ Play" : "■ Stop"}
             </button>
-            <PreviewStatus
-              status={controller.status}
-              name={controller.name}
-              playing={elapsed !== null}
-              onController={playback.onController}
+            <PreviewOutput
+              capabilities={preview.capabilities}
+              choice={preview.choice}
+              target={preview.target}
+              autoTarget={preview.autoTarget}
+              state={preview.state}
+              onChoose={preview.choose}
+              onFelt={preview.confirmFelt}
             />
             <div className="history" role="group" aria-label="History">
               <button type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled={history.past.length === 0} onClick={undoChange}>

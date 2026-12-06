@@ -139,17 +139,18 @@ input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 0; margi
 
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 12px calc(var(--unit) * 2); margin-bottom: 12px; }
 .play { min-width: 96px; font-weight: 700; padding: 8px 14px; font-size: 14px; }
-/* Preview outputs: a square per output. Hollow is off, filled ink is available, accent is live. */
-.outputs { flex: 1; min-width: 220px; display: grid; grid-template-columns: 8px max-content minmax(0, 1fr); gap: 2px 8px; font-size: 13px; }
-.outputs div { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; }
-.outputs div::before { content: ""; width: 8px; height: 8px; border: 1px solid var(--ink); align-self: start; margin-top: 5px; }
-.outputs div[data-state="on"]::before { background: var(--ink); }
-.outputs div[data-state="live"]::before { background: var(--accent); border-color: var(--accent); }
-.outputs div[data-state="off"]::before { border-color: var(--muted); }
-.outputs dt { font: 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.outputs dd { margin: 0; color: var(--ink-2); }
-.outputs div[data-state="off"] dd { color: var(--muted); }
-.outputs div[data-state="live"] dd { color: var(--accent-dark); }
+/* Preview output: a selector, what the output keeps and loses, then four separate facts. */
+.preview-output { flex: 1; min-width: 240px; display: grid; gap: 4px; font-size: 13px; }
+.preview-output .note { font-size: 12px; }
+.evidence { display: flex; flex-wrap: wrap; gap: 2px calc(var(--unit) * 2); }
+.evidence div { display: flex; align-items: baseline; gap: 6px; }
+.evidence dt { font: 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.evidence dd { margin: 0; color: var(--ink-2); }
+.evidence div[data-live] dd { color: var(--accent-dark); }
+.evidence div[data-live] dt::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; background: var(--accent); }
+.output-note { color: var(--accent-dark); font-size: 12px; }
+.felt-question { display: flex; align-items: center; gap: 6px; }
+.felt-question button { padding: 3px 10px; }
 .history { display: flex; gap: 4px; }
 
 /* Timeline */
@@ -278,7 +279,7 @@ input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 0; margi
   .whole { grid-template-columns: 1fr; }
   .export-panel { grid-template-columns: 1fr; }
   .keys { display: none; }
-  .outputs { order: 3; flex-basis: 100%; }
+  .preview-output { order: 3; flex-basis: 100%; }
   .lane-titles b { font-size: 12px; }
   .dock {
     position: sticky; bottom: 0; z-index: 10;

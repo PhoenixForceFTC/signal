@@ -17,11 +17,11 @@ SIGNAL is LAB–001 from 10100 Labs, an initiative of FTC Team 10100, Phoenix Fo
 
 What has been checked:
 
-- **Automated tests:** pattern validation, transforms, undo history, timeline maths, presets, storage and Java export.
+- **Automated tests:** pattern validation, transforms, undo history, timeline maths, presets, storage, Java export, and preview conversion, capability detection, scheduling and cancellation.
 - **Compiled:** exported Java, against the FTC SDK 12.0.0 RobotCore API.
 - **In a browser:** the editor at desktop, tablet and phone widths, with mouse and keyboard. Touch was not tested on a real device.
-- **Simulated only:** browser controller playback, using a fake controller.
-- **Not tested yet:** any physical controller, Driver Station or robot.
+- **Simulated only:** browser controller playback, using a fake controller in the page. Phone vibration was checked only as calls accepted by desktop Chrome, which has no motor. Sound was played through Web Audio but not listened to.
+- **Not tested yet:** any physical controller, phone vibration motor, Driver Station or robot.
 
 ## Run Studio
 
@@ -56,7 +56,7 @@ gamepad1.runRumbleEffect(TargetLockedRumble.EFFECT);
 | [`spec/`](spec/) | The pattern format shared by Studio and Core |
 | [`core/`](core/) | Reserved for the Java library |
 | [`examples/`](examples/) | FTC integration examples |
-| [`docs/`](docs/) | [Architecture and notes for the Core developer](docs/architecture.md) |
+| [`docs/`](docs/) | [Architecture and notes for the Core developer](docs/architecture.md), [haptic preview](docs/preview.md) |
 
 ## Develop
 

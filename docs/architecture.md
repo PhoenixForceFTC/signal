@@ -20,7 +20,7 @@ The JSON format is the only contract between Studio and Core. Exported Java does
 | `components/` | What you see. No pattern rules |
 | `App.tsx` | Holds the state and connects the two |
 | `storage.ts` | Saved patterns in local storage |
-| `controller.ts`, `usePlayback.ts` | Optional browser rumble |
+| `preview/` | Optional preview on a controller, phone, speakers or screen. See [preview.md](preview.md) |
 
 Inside `domain/`:
 
@@ -31,7 +31,7 @@ Inside `domain/`:
 | `history.ts` | Undo and redo |
 | `timeline.ts` | Timeline maths: step positions, snapping, drag-to-value conversion, where a dragged step lands |
 | `java.ts` | Java export |
-| `playback.ts` | Splits patterns into browser rumble effects |
+| `playback.ts` | Converts patterns for preview: controller effects, vibration lists, tones |
 | `presets.ts` | The preset library |
 
 How the editor behaves, and why, is in [interaction-design.md](interaction-design.md).
@@ -47,6 +47,10 @@ How the editor behaves, and why, is in [interaction-design.md](interaction-desig
 **Hand-written validation.** The format is small, and plain code gives clearer messages than a library. Tests run the same fixtures and edge cases through the JSON Schema, using Ajv as a development-only dependency, so the two cannot drift apart.
 
 **Export is a whole class, not a snippet.** There is nothing to paste in the wrong place. Names and descriptions are escaped because Java reads `\u` sequences even inside comments. The `Rumble` suffix keeps class names clear of Java keywords and of `Gamepad`.
+
+**Preview outputs are adapters behind one engine.** The engine owns timing and cancellation, and each output only translates a pattern for one browser API. This costs a few small files, but stopping, overlap and page-hidden handling are written and tested once, and a native companion can be added as one more adapter. See [preview.md](preview.md).
+
+**Studio cannot know whether anything was felt.** Browser APIs report at most that a request was accepted, so Studio asks the user and keeps the answer separate from what the browser said.
 
 **No workspace tooling.** Studio is the only JavaScript package, so the root needs no `package.json`.
 
