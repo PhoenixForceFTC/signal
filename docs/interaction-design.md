@@ -17,14 +17,16 @@ The FTC SDK plays a list of steps. Each step holds constant power on each motor 
 | To change | Mouse | Keyboard (on a selected step) | Typed |
 | --- | --- | --- | --- |
 | Select a step | Click it | ← → (Home, End) | — |
-| Strength | Drag the top edge | ↑ ↓ 5% (Shift: 1%) | Strength field |
+| Strength | Drag the bar up or down, or its top edge | ↑ ↓ 5% (Shift: 1%) | Strength field |
 | Duration | Drag the right edge | ] [ by the snap size (Shift: 1 ms) | Duration field |
-| Order | — | Alt ← → | Earlier, Later |
+| Order | Drag the bar or its duration label sideways | Alt ← → | Earlier, Later |
 | Duplicate | — | Ctrl/⌘ D | Duplicate |
 | Delete | — | Delete or Backspace | Delete |
 | Undo, redo | — | Ctrl/⌘ Z, Ctrl/⌘ Shift Z, Ctrl Y | Undo, Redo |
 | Play or stop | — | Space | Play |
 
+- **Dragging a bar** picks a direction after 5 px. Sideways moves the step, and a dark line shows where it will land. It moves only on release, so one drag is one undo step. Up or down changes strength relative to where the press started, so grabbing the middle of a bar does not make it jump. A press that does not move only selects. The duration label strip only moves steps, never changes strength.
+- **The selected step shows its strength** as a number on the bar, so a drag has exact feedback without looking away.
 - **Pauses** are hatched, so silence looks intentional rather than empty.
 - **Snapping** defaults to 10 ms. It can be 50 ms, 100 ms or off. With snapping on, strength snaps to 5% steps.
 - **Scale during a drag:** the timeline shows a little more time than the pattern, so a step can be dragged longer. The scale holds still during a drag so nothing shifts under the pointer, and it rescales on release.
@@ -50,35 +52,40 @@ Every change to the pattern, including opening another preset, goes into the und
 
 There are twelve presets in four groups: Taps, Status, Mechanisms and Rhythms. Drivers feel "how many and how long" much more reliably than "how strong", so no two presets share a rhythm. A test enforces this.
 
-Opening a preset gives you a copy to change. The preset itself never changes, and Studio says "the preset itself is unchanged" once you edit it.
+Opening a preset gives you a copy to change. The preset itself never changes, and Studio says "the preset itself is unchanged" once you edit it. **Revert** next to that note puts back the pattern as it was opened, and resets Intensity and Speed. It is an ordinary edit, so Undo brings the changes back.
 
 ## Overall intensity and speed
 
-These scale every step on export and playback. The timeline keeps showing the steps as they are, so dragging always edits real step values. When either control is not at 100% and 1×, Studio shows the exported length and the playhead follows the scaled timing.
+These scale every step on export and playback. The steps keep their own values, so dragging always edits real step values. What the sliders change is still drawn:
+
+- **Intensity:** the part of each bar that will be cut on export is drawn flat grey, so the dark part is what plays. Flat grey, not hatched, so it cannot be mistaken for a pause.
+- **Speed:** the footer shows the exported length, and the playhead follows the scaled timing.
+- **The selected step** shows its exported strength and duration under its title.
 
 ## Preview
 
-Play always animates the playhead and highlights the playing step in the accent colour. The status line reports what the browser actually offers:
+Play always animates the playhead and highlights the playing step in the accent colour. Beside Play, two outputs are listed separately, each with a square: hollow when unavailable, ink when available, accent while it is actually playing.
 
-- "Screen only" with the reason, or
-- "Screen and controller" with the controller's name.
+- **Screen:** always available.
+- **Controller:** what the browser reports. Either it cannot rumble at all, no controller was found, the controller has no usable rumble, or it names the controller that will rumble. It turns to the accent only while the browser is sending rumble to it.
 
-Nothing is guessed or simulated.
+Nothing is guessed or simulated. A controller rumbled by the browser is still not the Driver Station path.
 
 Playback stops when you press Stop or Space, edit anything, hide the tab or leave the page. Stopping sends the browser's reset to the controller straight away.
 
 ## Export
 
-**Copy Java** is the largest button on the page. Under it are the file name, the folder it belongs in, and the one line that plays it. The generated file is folded away until asked for, so beginners are not met with code. JSON can be copied, downloaded, imported, or saved in the browser.
+**Copy Java** is the largest button on the page. On phones, where Export is far down the page, Play and Copy Java also sit in a bar pinned to the bottom of the screen. Under it are the file name, the folder it belongs in, and the one line that plays it. The generated file is folded away until asked for, so beginners are not met with code. JSON can be copied, downloaded, imported, or saved in the browser.
 
 ## Known usability problems
 
 - **Not tested with people.** The 30-second goal was checked by scripted clicks: New pattern, add a pause, add a pulse, drag a strength, rename, then Copy Java. That is seven actions. It still needs testing with a real beginner.
+- **Two drags on one bar.** Sideways moves and vertical changes strength. A diagonal drag goes to whichever direction was larger in the first 5 px. This is easy to undo, but it is still untested with beginners.
+- **Moving by drag needs room.** Dropping a step happens at the middle of each neighbour, so a long step must be dragged further to swap with it.
 - **Narrow steps are hard to grab.** A 20 ms step in a long pattern can be a few pixels wide. Select it with the arrow keys and type values instead.
 - **Drag limits:** a step cannot be dragged past the right edge of the timeline in one go. Release and drag again. With 50 or 100 ms snapping, dragging cannot make a step shorter than the snap size. Turn snapping off or type the value.
 - **Keyboard and separate motors:** in separate-motor view, ↑ ↓ change both motors. Single motors are changed with the typed fields.
-- **Sliders and the timeline:** the timeline does not draw the effect of the overall intensity slider. It shows the exported length, not the scaled heights.
-- **Phones:** Export is at the bottom of the page. Touch dragging was only checked in a desktop browser at phone width.
+- **Phones:** touch dragging was not tested on a real touch screen. Bars allow vertical page scrolling (`touch-action: pan-y`), so on touch, sideways drags move steps but up-and-down drags on a bar scroll the page. Use the top-edge handle or the Strength field for strength.
 - **Unsaved work:** it is lost on reload. The browser warns before leaving a page with edits. Undo history is not saved.
 
 ## Hardware limits to remember

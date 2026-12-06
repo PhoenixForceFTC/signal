@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Pattern } from "./pattern";
 import {
+  dropTarget,
   mapTime,
   powerFromPosition,
   snap,
@@ -90,4 +91,28 @@ it("maps a moment between patterns with different step durations", () => {
   expect(mapTime(twiceAsFast, pattern, 100)).toBe(200);
   expect(mapTime(twiceAsFast, pattern, -5)).toBe(0);
   expect(mapTime(twiceAsFast, pattern, 999)).toBe(350);
+});
+
+describe("dragging a step sideways", () => {
+  // Steps: 0–100, 100–150, 150–350. Middles at 50, 125 and 250.
+  it.each([
+    { from: 0, pointer: 40, index: 0, markerMs: 0 },
+    { from: 0, pointer: 130, index: 1, markerMs: 150 },
+    { from: 0, pointer: 300, index: 2, markerMs: 350 },
+    { from: 2, pointer: 10, index: 0, markerMs: 0 },
+    { from: 2, pointer: 60, index: 1, markerMs: 100 },
+    { from: 2, pointer: 9999, index: 2, markerMs: 150 },
+    { from: 1, pointer: -50, index: 0, markerMs: 0 },
+  ])("step $from dropped at $pointer ms goes to $index", ({ from, pointer, index, markerMs }) => {
+    expect(dropTarget(pattern, from, pointer)).toEqual({ index, markerMs });
+  });
+
+  it("does not move a step that stays over its own place", () => {
+    expect(dropTarget(pattern, 1, 120).index).toBe(1);
+  });
+
+  it("handles a single step", () => {
+    const single: Pattern = { ...pattern, steps: [{ motor1: 1, motor2: 1, durationMs: 80 }] };
+    expect(dropTarget(single, 0, 500)).toEqual({ index: 0, markerMs: 0 });
+  });
 });

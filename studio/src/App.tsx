@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useState, type ChangeEvent } from "react";
 import { ExportPanel } from "./components/ExportPanel";
 import { PresetPicker } from "./components/PresetPicker";
+import { PreviewStatus } from "./components/PreviewStatus";
 import { Slider } from "./components/Slider";
 import { StepControls } from "./components/StepControls";
 import { Timeline } from "./components/Timeline";
-import { useController, type ControllerStatus } from "./controller";
+import { useController } from "./controller";
 import { createHistory, record, redo, undo, type History } from "./domain/history";
 import { javaClassName, toJava } from "./domain/java";
 import {
@@ -41,13 +42,6 @@ const SNAP_CHOICES = [
   { ms: 50, label: "50 ms" },
   { ms: 100, label: "100 ms" },
 ];
-
-const PREVIEW_TEXT: Record<ControllerStatus, string> = {
-  unsupported: "Screen only. This browser cannot rumble controllers.",
-  none: "Screen only. To feel it too, connect a controller and press any button on it.",
-  "no-rumble": "Screen only. The connected controller has no rumble the browser can use.",
-  ready: "Screen and controller",
-};
 
 const SOURCE_TEXT: Record<Source["kind"], string> = {
   preset: "From preset",
@@ -114,6 +108,12 @@ export function App() {
     commit({ pattern: next, adjustments: NO_ADJUSTMENTS, source: { kind, pattern: next } });
     setSelected(0);
     setMessage(note || (isEdited ? `Opened "${next.name}". Undo brings back what you had.` : ""));
+  }
+
+  /** Puts back the pattern as it was opened. An ordinary edit, so Undo returns to the changes. */
+  function revert() {
+    commit({ pattern: source.pattern, adjustments: NO_ADJUSTMENTS, source });
+    setMessage(`Back to the original "${source.pattern.name}". Undo brings your changes back.`);
   }
 
   const undoChange = () => {
@@ -209,15 +209,6 @@ export function App() {
     }
   }
 
-  const previewText =
-    elapsed !== null
-      ? playback.onController
-        ? `Playing on screen and ${controller.name || "controller"}`
-        : "Playing on screen only"
-      : controller.status === "ready"
-        ? `${PREVIEW_TEXT.ready}: ${controller.name || "controller connected"}`
-        : PREVIEW_TEXT[controller.status];
-
   return (
     <>
       <header className="masthead">
@@ -242,7 +233,7 @@ export function App() {
         </section>
 
         <section className="stage shape" aria-labelledby="shape-title">
-          <StageTitle id="shape-title" number="02" title="Shape" hint="Drag the steps, or type exact values." />
+          <StageTitle id="shape-title" number="02" title="Shape" hint="Drag the steps, or type exact values below." />
 
           <div className="identity">
             <label>
@@ -259,7 +250,17 @@ export function App() {
             <p className="provenance">
               {SOURCE_TEXT[source.kind]}
               {source.kind !== "new" && ` “${source.pattern.name}”`}
-              {isEdited && <span className="edited"> · edited{source.kind === "preset" && ", the preset itself is unchanged"}</span>}
+              {isEdited && (
+                <>
+                  <span className="edited">
+                    {" "}
+                    · edited{source.kind === "preset" && ", the preset itself is unchanged"} ·{" "}
+                  </span>
+                  <button type="button" className="link" onClick={revert}>
+                    {source.kind === "new" ? "Start over" : "Revert"}
+                  </button>
+                </>
+              )}
             </p>
             <label>
               <span className="visually-hidden">Description</span>
@@ -283,9 +284,12 @@ export function App() {
             >
               {elapsed === null ? "▶ Play" : "■ Stop"}
             </button>
-            <p className="preview-status" data-live={elapsed !== null || undefined}>
-              {previewText}
-            </p>
+            <PreviewStatus
+              status={controller.status}
+              name={controller.name}
+              playing={elapsed !== null}
+              onController={playback.onController}
+            />
             <div className="history" role="group" aria-label="History">
               <button type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled={history.past.length === 0} onClick={undoChange}>
                 Undo
@@ -303,6 +307,7 @@ export function App() {
 
           <Timeline
             pattern={pattern}
+            played={output}
             linked={linked}
             selected={selected}
             activeStep={activeStep}
@@ -315,9 +320,10 @@ export function App() {
           <div className="timeline-footer">
             <p className="measure">
               <b>{totalDurationMs(pattern)} ms</b> · {pattern.steps.length} step{pattern.steps.length === 1 ? "" : "s"}
-              {isAdjusted && check.ok && (
+              {adjustments.speed !== 1 && check.ok && (
                 <span className="accent-text"> · exports as {totalDurationMs(output)} ms</span>
               )}
+              {adjustments.intensity !== 1 && <span className="accent-text"> · grey tops are cut by Intensity</span>}
             </p>
             <label className="inline-select">
               Snap
@@ -339,11 +345,20 @@ export function App() {
             </div>
           </div>
           <p className="keys note" aria-hidden="true">
-            Click a step, then: ← → select · ↑ ↓ strength · [ ] duration · ⌥← ⌥→ move · ⌘/Ctrl D duplicate · ⌫
-            delete · Space play · ⌘/Ctrl Z undo
+            Drag a step: sideways to move it, up or down for strength, its right edge for duration.
+            <br />
+            Keys on a selected step: ← → select · ↑ ↓ strength · [ ] duration · ⌥← ⌥→ move · ⌘/Ctrl D duplicate ·
+            ⌫ delete · Space play · ⌘/Ctrl Z undo
           </p>
 
-          <StepControls pattern={pattern} selected={selected} linked={linked} onSelect={setSelected} onChange={edit} />
+          <StepControls
+            pattern={pattern}
+            played={isAdjusted ? output : null}
+            selected={selected}
+            linked={linked}
+            onSelect={setSelected}
+            onChange={edit}
+          />
 
           <div className="whole">
             <h3>Whole pattern</h3>
@@ -368,7 +383,7 @@ export function App() {
             <p className="note">
               {isAdjusted ? (
                 <>
-                  Applied on export and playback. The timeline keeps the original steps.{" "}
+                  Applied on export and playback. Steps keep their own values, so dragging still edits them.{" "}
                   <button type="button" className="link" onClick={() => adjust(NO_ADJUSTMENTS)}>
                     Reset
                   </button>
@@ -396,6 +411,19 @@ export function App() {
           />
         </section>
       </main>
+
+      {/* Phones only: Export is far down the page, so the two main actions stay in reach. */}
+      <div className="dock" role="group" aria-label="Quick actions">
+        <p className="dock-message" aria-hidden="true">
+          {message}
+        </p>
+        <button type="button" className="play" disabled={!check.ok} onClick={togglePlay}>
+          {elapsed === null ? "▶ Play" : "■ Stop"}
+        </button>
+        <button type="button" className="primary" disabled={java === null} onClick={() => java && void copy(java, "Java")}>
+          Copy Java
+        </button>
+      </div>
     </>
   );
 }

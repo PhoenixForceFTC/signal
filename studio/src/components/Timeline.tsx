@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { totalDurationMs, type Pattern, type Step } from "../domain/pattern";
 import {
+  dropTarget,
   powerFromPosition,
   stepKind,
   stepStarts,
@@ -14,6 +15,8 @@ type Lane = "both" | "motor1" | "motor2";
 
 interface Props {
   pattern: Pattern;
+  /** The same steps after overall intensity and speed: what export and playback use. */
+  played: Pattern;
   /** One "strength" lane when true, a lane per motor when false. */
   linked: boolean;
   selected: number;
@@ -40,12 +43,19 @@ const LANES: Record<"linked" | "separate", { lane: Lane; title: string; detail: 
  * for a whole number of milliseconds. Width is time, height is power. Nothing is smoothed,
  * because the SDK cannot ramp within a step.
  */
-export function Timeline({ pattern, linked, selected, activeStep, playheadMs, snapMs, onSelect, onChange }: Props) {
+/** Pixels a press must travel before it counts as a drag rather than a click. */
+const DRAG_THRESHOLD_PX = 5;
+
+type DragKind = "duration" | "power" | "move";
+
+export function Timeline({ pattern, played, linked, selected, activeStep, playheadMs, snapMs, onSelect, onChange }: Props) {
   const plotRef = useRef<HTMLDivElement>(null);
   const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
   // Holding the scale still while dragging stops the timeline from rescaling under the pointer.
   const [frozenViewMs, setFrozenViewMs] = useState<number | null>(null);
-  const [dragging, setDragging] = useState<"duration" | "power" | null>(null);
+  const [dragging, setDragging] = useState<DragKind | null>(null);
+  // While a step is dragged sideways: where it would land. Applied only on release.
+  const [drop, setDrop] = useState<{ from: number; index: number; markerMs: number } | null>(null);
 
   const totalMs = totalDurationMs(pattern);
   const viewMs = frozenViewMs ?? viewDurationMs(totalMs);
@@ -62,6 +72,7 @@ export function Timeline({ pattern, linked, selected, activeStep, playheadMs, sn
     if (plot && plot.contains(document.activeElement)) stepRefs.current[selected]?.focus();
   }, [selected]);
 
+  /** Strength from the top edge, duration from the right edge. Each drag is one undo step. */
   function startDrag(event: PointerEvent<HTMLElement>, index: number, kind: "duration" | "power", lane: Lane) {
     const plot = plotRef.current;
     const step = pattern.steps[index];
@@ -71,17 +82,14 @@ export function Timeline({ pattern, linked, selected, activeStep, playheadMs, sn
     onSelect(index);
 
     const handle = event.currentTarget;
-    handle.setPointerCapture(event.pointerId);
     const original = pattern;
     const key = `drag-${event.timeStamp}`; // Unique per gesture, so one drag is one undo step.
     const msPerPixel = viewMs / plot.getBoundingClientRect().width;
     const laneBox = handle.parentElement?.getBoundingClientRect();
     const startX = event.clientX;
     const room = viewMs - (starts[index] ?? 0);
-    setFrozenViewMs(viewMs);
-    setDragging(kind);
 
-    const move = (moveEvent: globalThis.PointerEvent) => {
+    track(event, kind, (moveEvent) => {
       if (kind === "duration") {
         const durationMs = toDuration(step.durationMs + (moveEvent.clientX - startX) * msPerPixel, snapMs, room);
         onChange(updateStep(original, index, { durationMs }), key);
@@ -89,15 +97,79 @@ export function Timeline({ pattern, linked, selected, activeStep, playheadMs, sn
         const power = powerFromPosition(moveEvent.clientY - laneBox.top, laneBox.height, powerSnap);
         onChange(updateStep(original, index, powerChange(lane, power)), key);
       }
-    };
+    });
+  }
+
+  /**
+   * Pressing the body of a step selects it. Dragging it then decides by direction:
+   * sideways moves the step to a new place, up or down sets its strength.
+   * With no lane (the duration label under the bars) it can only move.
+   */
+  function startBodyDrag(event: PointerEvent<HTMLElement>, index: number, lane: Lane | null) {
+    const plot = plotRef.current;
+    const step = pattern.steps[index];
+    if (event.button !== 0 || !plot || !step) return;
+    onSelect(index);
+
+    const original = pattern;
+    const key = `drag-${event.timeStamp}`;
+    const plotBox = plot.getBoundingClientRect();
+    const msPerPixel = viewMs / plotBox.width;
+    const laneBox = event.currentTarget.getBoundingClientRect();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let mode: "move" | "power" | null = null;
+    let target = index;
+
+    track(event, null, (moveEvent) => {
+      const dx = moveEvent.clientX - startX;
+      const dy = moveEvent.clientY - startY;
+      if (mode === null) {
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+        const sideways = Math.abs(dx) > Math.abs(dy);
+        mode = sideways && original.steps.length > 1 ? "move" : !sideways && lane ? "power" : null;
+        if (mode === null) return;
+        setDragging(mode);
+      }
+      if (mode === "move") {
+        const found = dropTarget(original, index, (moveEvent.clientX - plotBox.left) * msPerPixel);
+        target = found.index;
+        setDrop({ from: index, ...found });
+      } else if (lane) {
+        // Relative to where the press started, so grabbing the middle of a bar does not make it jump.
+        const offsetY = (1 - lanePower(step, lane)) * laneBox.height + dy;
+        const power = powerFromPosition(offsetY, laneBox.height, powerSnap);
+        onChange(updateStep(original, index, powerChange(lane, power)), key);
+      }
+    }, () => {
+      setDrop(null);
+      if (mode === "move" && target !== index) {
+        onChange(moveStep(original, index, target));
+        onSelect(target);
+      }
+    });
+  }
+
+  /** Follows one pointer until it is released or cancelled. */
+  function track(
+    event: PointerEvent<HTMLElement>,
+    kind: DragKind | null,
+    onMove: (moveEvent: globalThis.PointerEvent) => void,
+    onEnd?: () => void,
+  ) {
+    const element = event.currentTarget;
+    element.setPointerCapture(event.pointerId);
+    setFrozenViewMs(viewMs);
+    if (kind) setDragging(kind);
     const end = () => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("lostpointercapture", end);
+      element.removeEventListener("pointermove", onMove);
+      element.removeEventListener("lostpointercapture", end);
       setFrozenViewMs(null);
       setDragging(null);
+      onEnd?.();
     };
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("lostpointercapture", end);
+    element.addEventListener("pointermove", onMove);
+    element.addEventListener("lostpointercapture", end);
   }
 
   function onStepKey(event: KeyboardEvent<HTMLDivElement>, index: number) {
@@ -188,15 +260,36 @@ export function Timeline({ pattern, linked, selected, activeStep, playheadMs, sn
               aria-label={describe(step, index, pattern.steps.length, linked)}
               data-kind={stepKind(step)}
               data-active={index === activeStep || undefined}
+              data-moving={drop?.from === index || undefined}
               style={{ left: percent(starts[index] ?? 0), width: percent(step.durationMs) }}
-              onPointerDown={(event) => event.button === 0 && onSelect(index)}
               onKeyDown={(event) => onStepKey(event, index)}
             >
               {lanes.map(({ lane }) => {
-                const power = lane === "motor1" ? step.motor1 : lane === "motor2" ? step.motor2 : step.motor1;
+                const power = lanePower(step, lane);
+                const playedStep = played.steps[index];
+                const playedPower = playedStep ? lanePower(playedStep, lane) : power;
                 return (
-                  <div key={lane} className="cell">
-                    <div className="bar" style={{ height: `${power * 100}%` }} />
+                  <div
+                    key={lane}
+                    className="cell"
+                    title="Drag sideways to move, up or down to change strength"
+                    onPointerDown={(event) => startBodyDrag(event, index, lane)}
+                  >
+                    <div className="bar" style={{ height: `${power * 100}%` }}>
+                      {playedPower < power && (
+                        <div className="bar-trim" style={{ height: `${(1 - playedPower / power) * 100}%` }} />
+                      )}
+                    </div>
+                    {index === selected && (
+                      <span
+                        className="power-value"
+                        data-inside={power > 0.8 || undefined}
+                        style={{ bottom: `${power * 100}%` }}
+                        aria-hidden="true"
+                      >
+                        {Math.round(power * 100)}%
+                      </span>
+                    )}
                     <div
                       className="power-handle"
                       style={{ bottom: `${power * 100}%` }}
@@ -206,7 +299,13 @@ export function Timeline({ pattern, linked, selected, activeStep, playheadMs, sn
                   </div>
                 );
               })}
-              <span className="step-duration">{step.durationMs}</span>
+              <span
+                className="step-duration"
+                onPointerDown={(event) => startBodyDrag(event, index, null)}
+                title="Drag sideways to move this step"
+              >
+                {step.durationMs}
+              </span>
               <div
                 className="duration-handle"
                 title="Drag left or right to change duration"
@@ -216,10 +315,17 @@ export function Timeline({ pattern, linked, selected, activeStep, playheadMs, sn
           ))}
         </div>
 
+        {drop && drop.index !== drop.from && (
+          <span className="drop-marker" style={{ left: percent(drop.markerMs) }} aria-hidden="true" />
+        )}
         {playheadMs !== null && <span className="playhead" style={{ left: percent(playheadMs) }} aria-hidden="true" />}
       </div>
     </div>
   );
+}
+
+function lanePower(step: Step, lane: Lane): number {
+  return lane === "motor2" ? step.motor2 : step.motor1;
 }
 
 function powerChange(lane: Lane, power: number): Partial<Step> {

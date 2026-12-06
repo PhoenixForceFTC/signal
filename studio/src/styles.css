@@ -139,8 +139,17 @@ input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 0; margi
 
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 12px calc(var(--unit) * 2); margin-bottom: 12px; }
 .play { min-width: 96px; font-weight: 700; padding: 8px 14px; font-size: 14px; }
-.preview-status { flex: 1; min-width: 200px; font-size: 13px; color: var(--muted); }
-.preview-status[data-live] { color: var(--accent-dark); }
+/* Preview outputs: a square per output. Hollow is off, filled ink is available, accent is live. */
+.outputs { flex: 1; min-width: 220px; display: grid; grid-template-columns: 8px max-content minmax(0, 1fr); gap: 2px 8px; font-size: 13px; }
+.outputs div { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; }
+.outputs div::before { content: ""; width: 8px; height: 8px; border: 1px solid var(--ink); align-self: start; margin-top: 5px; }
+.outputs div[data-state="on"]::before { background: var(--ink); }
+.outputs div[data-state="live"]::before { background: var(--accent); border-color: var(--accent); }
+.outputs div[data-state="off"]::before { border-color: var(--muted); }
+.outputs dt { font: 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.outputs dd { margin: 0; color: var(--ink-2); }
+.outputs div[data-state="off"] dd { color: var(--muted); }
+.outputs div[data-state="live"] dd { color: var(--accent-dark); }
 .history { display: flex; gap: 4px; }
 
 /* Timeline */
@@ -162,12 +171,23 @@ input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 0; margi
 .step:focus-visible { outline: 2px solid var(--accent); }
 .cell { position: relative; height: var(--lane-h); border-bottom: 1px solid var(--rule); }
 .cell:last-of-type { border-bottom-color: var(--ink); }
+.cell { cursor: grab; touch-action: pan-y; }
 .bar { position: absolute; left: 0; right: 1px; bottom: 0; background: var(--ink); }
+/* The part of a step that overall Intensity removes on export. */
+.bar-trim { position: absolute; left: 0; right: 0; top: 0; background: #b9b9b9; }
+.step[data-active] .bar-trim { opacity: 0.6; }
+.power-value { position: absolute; left: 4px; margin-bottom: 6px; font: 11px var(--mono); color: var(--ink); pointer-events: none; white-space: nowrap; z-index: 2; }
+.power-value[data-inside] { margin-bottom: -22px; color: var(--paper); }
+.step[data-active] .power-value[data-inside] { color: #fff; }
+@container (max-width: 34px) { .power-value { display: none; } }
+.step[data-moving] { opacity: 0.45; }
+.drop-marker { position: absolute; top: -4px; height: calc(var(--lanes-h) + var(--label-row) + 8px); width: 0; border-left: 3px solid var(--ink); margin-left: -1px; pointer-events: none; z-index: 4; }
+.timeline[data-dragging="move"], .timeline[data-dragging="move"] * { cursor: grabbing; }
 .step[data-kind="pause"] .cell { background: repeating-linear-gradient(135deg, transparent 0 5px, var(--rule-light) 5px 6px); }
 .step[aria-selected="true"] .cell { background-color: var(--select); }
 .step[aria-selected="true"] .bar { right: 1px; }
 .step[data-active] .bar { background: var(--accent); }
-.step-duration { display: block; height: var(--label-row); padding: 3px 4px 0; font-size: 11px; color: var(--muted); overflow: hidden; white-space: nowrap; border-right: 1px solid var(--paper); }
+.step-duration { cursor: grab; touch-action: pan-y; display: block; height: var(--label-row); padding: 3px 4px 0; font-size: 11px; color: var(--muted); overflow: hidden; white-space: nowrap; border-right: 1px solid var(--paper); }
 .step[aria-selected="true"] .step-duration { background: var(--ink); color: var(--paper); }
 @container (max-width: 26px) { .step-duration { color: transparent; } }
 
@@ -196,7 +216,7 @@ input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 0; margi
 
 /* Selected step */
 .step-controls { display: grid; gap: 12px; padding: calc(var(--unit) * 2) 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
-.step-summary { display: flex; align-items: baseline; gap: calc(var(--unit) * 2); }
+.step-summary { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: calc(var(--unit) * 2); }
 .step-summary h3 { font-size: 15px; }
 .step-summary .measure { font-size: 12px; color: var(--muted); }
 .fields { display: flex; flex-wrap: wrap; gap: calc(var(--unit) * 2); }
@@ -229,6 +249,9 @@ input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 0; margi
 .json { display: grid; gap: 8px; border-top: 1px solid var(--ink); padding-top: 12px; }
 .message { min-height: 2.9em; font-size: 13px; }
 
+/* ---------- Phone dock ---------- */
+.dock { display: none; }
+
 /* ---------- Narrower screens ---------- */
 /* Medium screens: the library becomes a strip on top, so Shape and Export stay side by side. */
 @media (max-width: 1240px) {
@@ -255,6 +278,17 @@ input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 0; margi
   .whole { grid-template-columns: 1fr; }
   .export-panel { grid-template-columns: 1fr; }
   .keys { display: none; }
+  .outputs { order: 3; flex-basis: 100%; }
+  .lane-titles b { font-size: 12px; }
+  .dock {
+    position: sticky; bottom: 0; z-index: 10;
+    display: grid; grid-template-columns: auto 1fr; gap: 6px var(--unit);
+    padding: 10px calc(var(--unit) * 2) calc(10px + env(safe-area-inset-bottom));
+    background: var(--paper); border-top: 1px solid var(--ink);
+  }
+  .dock .primary { font-size: 15px; }
+  .dock-message { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .dock-message:empty { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

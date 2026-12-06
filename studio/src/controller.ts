@@ -38,9 +38,12 @@ function readStatus(): ControllerStatus {
   return connectedGamepads().length > 0 ? "no-rumble" : "none";
 }
 
-/** The name the browser gives the controller, shortened. Browsers add vendor codes in brackets. */
+/**
+ * The name the browser gives the controller that would rumble, or else the first one connected.
+ * Shortened: browsers add vendor codes in brackets.
+ */
 function readName(): string {
-  const id = rumbleGamepad()?.id ?? "";
+  const id = (rumbleGamepad() ?? connectedGamepads()[0])?.id ?? "";
   return id.replace(/\s*\(.*\)\s*$/, "").trim() || id;
 }
 

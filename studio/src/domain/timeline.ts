@@ -1,4 +1,4 @@
-import { LIMITS, type Pattern, type Step } from "./pattern";
+import { LIMITS, totalDurationMs, type Pattern, type Step } from "./pattern";
 
 /** When each step starts, in milliseconds from the start of the pattern. */
 export function stepStarts(pattern: Pattern): number[] {
@@ -78,4 +78,28 @@ export function mapTime(from: Pattern, to: Pattern, ms: number): number {
   const fromStart = stepStarts(from)[index] ?? 0;
   const toStart = stepStarts(to)[index] ?? 0;
   return toStart + ((ms - fromStart) / fromStep.durationMs) * toStep.durationMs;
+}
+
+export interface DropTarget {
+  /** Pass to moveStep as `to`. Equal to `from` when the step would not move. */
+  readonly index: number;
+  /** Where to draw the insertion mark, in the time of the pattern as it is now. */
+  readonly markerMs: number;
+}
+
+/**
+ * Where a step dragged sideways would land. The step goes after every other step whose middle
+ * is left of the pointer, so it moves once the pointer passes halfway across a neighbour.
+ */
+export function dropTarget(pattern: Pattern, from: number, pointerMs: number): DropTarget {
+  const starts = stepStarts(pattern);
+  let index = 0;
+  pattern.steps.forEach((step, i) => {
+    if (i !== from && (starts[i] ?? 0) + step.durationMs / 2 < pointerMs) index += 1;
+  });
+  // The boundary in today's layout where the step would be inserted. Moving right puts it
+  // after the step now at `index`; staying or moving left puts it before the step at `index`.
+  const boundary = index > from ? index + 1 : index;
+  const markerMs = starts[boundary] ?? totalDurationMs(pattern);
+  return { index, markerMs };
 }

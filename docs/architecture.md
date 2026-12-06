@@ -29,7 +29,7 @@ Inside `domain/`:
 | `pattern.ts` | Validates and serializes |
 | `transform.ts` | Edits steps and applies overall intensity and speed |
 | `history.ts` | Undo and redo |
-| `timeline.ts` | Timeline maths: step positions, snapping, drag-to-value conversion |
+| `timeline.ts` | Timeline maths: step positions, snapping, drag-to-value conversion, where a dragged step lands |
 | `java.ts` | Java export |
 | `playback.ts` | Splits patterns into browser rumble effects |
 | `presets.ts` | The preset library |

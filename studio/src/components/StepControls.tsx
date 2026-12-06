@@ -6,6 +6,8 @@ import { NumberField } from "./NumberField";
 
 interface Props {
   pattern: Pattern;
+  /** The pattern after overall intensity and speed, when they change anything. */
+  played: Pattern | null;
   selected: number;
   linked: boolean;
   onSelect: (index: number) => void;
@@ -13,12 +15,13 @@ interface Props {
 }
 
 /** Typed values and buttons for the selected step: everything the timeline does, without dragging. */
-export function StepControls({ pattern, selected, linked, onSelect, onChange }: Props) {
+export function StepControls({ pattern, played, selected, linked, onSelect, onChange }: Props) {
   const step = pattern.steps[selected];
   if (!step) return null;
   const count = pattern.steps.length;
   const start = stepStarts(pattern)[selected] ?? 0;
   const full = count >= LIMITS.steps;
+  const playedStep = played?.steps[selected];
 
   function add(newStep: Step) {
     onChange(insertStep(pattern, selected + 1, newStep));
@@ -48,6 +51,15 @@ export function StepControls({ pattern, selected, linked, onSelect, onChange }: 
         <p className="measure">
           {stepKind(step)} · {start}–{start + step.durationMs} ms
         </p>
+        {playedStep && (
+          <p className="measure accent-text">
+            exports as{" "}
+            {linked
+              ? `${Math.round(playedStep.motor1 * 100)}%`
+              : `${Math.round(playedStep.motor1 * 100)}% / ${Math.round(playedStep.motor2 * 100)}%`}
+            , {playedStep.durationMs} ms
+          </p>
+        )}
       </div>
 
       <div className="fields">
