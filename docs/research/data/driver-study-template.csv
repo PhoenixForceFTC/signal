@@ -1,0 +1,2 @@
+data_source,participant_id,order,condition,block,run,task_time_s,notifications_presented,missed_notifications,incorrect_responses,successful_scores,mental_demand,technical_failure,preference,notes
+measured,P01,AB,A,practice,1,95.2,6,2,0,3,,no,,EXAMPLE ROW: delete before use

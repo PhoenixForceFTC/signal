@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Shot fired",
+  "description": "Dot: one short tap. A shot was completed.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 80
+    }
+  ]
+}

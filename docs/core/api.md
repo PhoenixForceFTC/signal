@@ -27,7 +27,7 @@ All methods return at once. None sleeps, waits or starts a thread. Call them fro
 | `Event register(String name, Pattern pattern)` | Names an event and its pattern. Returns the `Event`, to configure and to pass to `when()`. Throws if the name is empty or already used |
 | `setMaxDelayMs(long ms)` | How long feedback may wait for its turn before it is dropped as out of date. Default 500 |
 | `setGapMs(long ms)` | Quiet time after a pattern before the next one starts. Default 100; 0 for none |
-| `setLog(SignalLog log)` | Receive one line per decision, or `null` for none (the default) |
+| `setLog(SignalLog log)` | Receive one line per decision, or `null` for none (the default). Lines say when an event is queued, starts, interrupts another, or is dropped and why. `RecentLog` keeps the latest few for telemetry |
 
 ### Every loop
 
@@ -145,6 +145,24 @@ Motor 1 is the FTC SDK's `rumble1`, the large motor. Motor 2 is `rumble2`, the s
 ## `Patterns`
 
 Studio's twelve presets: `SHORT_TAP`, `DOUBLE_TAP`, `TRIPLE_TAP`, `ACTION_COMPLETED`, `ACTION_FAILED`, `ATTENTION_REQUIRED`, `OBJECT_ACQUIRED`, `OBJECT_RELEASED`, `SHOOTER_READY`, `MECHANISM_JAMMED`, `HEARTBEAT`, `ENDGAME`, and `ALL` in that order. A test checks them against `/spec/v1/presets`, which Studio's tests also check.
+
+## `Vocabulary`
+
+The [SIGNAL tactile vocabulary](../research/tactile-vocabulary.md): `ACQUIRED`, `RELEASED`, `READY_TO_SHOOT`, `SHOT_FIRED`, `INTAKE_JAMMED`, `MECHANISM_FAULT`, and `ALL` in that order. Six FTC robot states, each a different rhythm. A test checks them against `/spec/v1/vocabulary`, which Studio's tests also check. Suggested priorities and triggers are in each constant's Javadoc. Not yet validated with drivers.
+
+## `RecentLog`
+
+A `SignalLog` that keeps only the newest lines, each prefixed with the time since it was made (`+1520 ms ...`). Memory use is fixed, so it is safe for a whole match.
+
+| Method | What it does |
+| --- | --- |
+| `new RecentLog(int capacity)` | Keeps 1 to 1000 lines |
+| `lines()` | The kept lines, oldest first. Builds a new list, so not for tight loops |
+| `newest()` | The latest line, or null |
+| `total()` | Lines logged in all, including those no longer kept |
+| `clear()` | Forgets the kept lines |
+
+The times are when SIGNAL decided, on the robot's clock. They are not when the controller vibrated.
 
 ## `PatternJson`
 

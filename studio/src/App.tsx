@@ -16,6 +16,7 @@ import {
   type Pattern,
 } from "./domain/pattern";
 import { BLANK, PRESET_GROUPS, PRESETS } from "./domain/presets";
+import { VOCABULARY_GROUP } from "./domain/vocabulary";
 import { mapTime, stepIndexAt } from "./domain/timeline";
 import { applyAdjustments, linkMotors, motorsLinked, NO_ADJUSTMENTS, type Adjustments } from "./domain/transform";
 import { downloadText } from "./files";
@@ -50,6 +51,7 @@ const SOURCE_TEXT: Record<Source["kind"], string> = {
 };
 
 const browserStorage = () => window.localStorage;
+const PICKER_GROUPS = [...PRESET_GROUPS, VOCABULARY_GROUP];
 const firstPattern = PRESETS[1] as Pattern;
 
 export function App() {
@@ -217,14 +219,19 @@ export function App() {
           SIGNAL <span>Studio</span>
         </p>
         <p className="tagline">Feel what your robot knows.</p>
-        <p className="lab">LAB–001 · 10100 Labs</p>
+        <p className="lab">
+          LAB–001 · 10100 Labs ·{" "}
+          <a href="./lab.html">
+            SIGNAL Lab
+          </a>
+        </p>
       </header>
 
       <main className="workspace">
         <section className="stage choose" aria-labelledby="choose-title">
           <StageTitle id="choose-title" number="01" title="Choose" hint="Start from a preset or a blank pattern." />
           <PresetPicker
-            groups={PRESET_GROUPS}
+            groups={PICKER_GROUPS}
             saved={library.patterns}
             current={source.pattern}
             onPick={(next, kind) => open(next, kind)}

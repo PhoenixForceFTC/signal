@@ -43,15 +43,17 @@ You do not need Core to use Studio: Studio can still export plain FTC SDK code.
 | [Troubleshooting](../docs/core/troubleshooting.md) | Nothing rumbles, plays twice, or plays too late |
 | [Architecture](../docs/architecture.md#signal-core) | How Core is built, and why |
 | [Demo OpMode](../examples/core/SignalDemoOpMode.java) | Trying it with only a gamepad |
+| [Hardware validation OpMode](../examples/core/SignalHardwareValidationOpMode.java) and [checklist](../docs/research/hardware-validation-checklist.md) | Testing Core on real controllers, step by step |
+| [Tactile vocabulary](../docs/research/tactile-vocabulary.md) | `Vocabulary`: six FTC robot-state patterns |
 
 ## What has been checked
 
 | Level | What |
 | --- | --- |
-| **Software-tested** | 56 JUnit tests: pattern parsing and validation (with Studio's shared fixtures and error messages), presets, edge detection, cooldowns, priorities, equal-priority order, the gap between patterns, duplicates, out-of-date feedback, two-gamepad isolation, cancel, reset, shutdown, logging, mistakes reported instead of thrown, errors from outputs and logs contained, and the Java Studio exports. All use a fake clock and fake gamepads |
-| **SDK-compiled** | The FTC adapter (`ftc` package), the demo OpMode and the earlier examples compile against FTC SDK RobotCore **12.0.0** from Maven Central, with Android API 30. Not compiled against any other SDK version |
+| **Software-tested** | 78 JUnit tests: pattern parsing and validation (with Studio's shared fixtures and error messages), presets, edge detection, cooldowns, priorities, equal-priority order, the gap between patterns, duplicates, out-of-date feedback, two-gamepad isolation, cancel, reset, shutdown, logging, the bounded `RecentLog`, the tactile vocabulary, mistakes reported instead of thrown, errors from outputs and logs contained, the Java Studio exports, and the DAISY integration example. All use a fake clock and fake gamepads |
+| **SDK-compiled** | The FTC adapter (`ftc` package), the demo and hardware validation OpModes, the DAISY example and the earlier examples compile against FTC SDK RobotCore **12.0.0** from Maven Central, with Android API 30. Not compiled against any other SDK version |
 | **Measured on a computer only** | About 0.2 µs per loop for 12 events on 2 gamepads, on a Mac. This says nothing reliable about a Control Hub |
-| **Not tested** | Anything on a Control Hub, Driver Station or physical gamepad. Nobody has felt SIGNAL Core's output yet |
+| **Not tested** | Anything on a Control Hub, Driver Station or physical gamepad. Nobody has felt SIGNAL Core's output yet. The [hardware validation checklist](../docs/research/hardware-validation-checklist.md) is the procedure for doing so |
 
 ## Working on Core
 

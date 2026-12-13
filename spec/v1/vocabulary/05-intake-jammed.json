@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "Intake jammed",
+  "description": "Fast left-right stutter, then a long buzz. The intake is stuck.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 0,
+      "durationMs": 50
+    },
+    {
+      "motor1": 0,
+      "motor2": 1,
+      "durationMs": 50
+    },
+    {
+      "motor1": 1,
+      "motor2": 0,
+      "durationMs": 50
+    },
+    {
+      "motor1": 0,
+      "motor2": 1,
+      "durationMs": 50
+    },
+    {
+      "motor1": 1,
+      "motor2": 0,
+      "durationMs": 50
+    },
+    {
+      "motor1": 0,
+      "motor2": 1,
+      "durationMs": 50
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 400
+    }
+  ]
+}

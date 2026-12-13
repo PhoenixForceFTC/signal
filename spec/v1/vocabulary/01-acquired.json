@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Acquired",
+  "description": "Dot dot: two short taps. An artifact is now held.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 80
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 100
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 80
+    }
+  ]
+}

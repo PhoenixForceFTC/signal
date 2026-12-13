@@ -87,6 +87,8 @@ final class FeedbackScheduler {
             index++;
         }
         waiting.add(index, new Request(event, now));
+        // Logged so diagnostics can show every request, not only the ones that started or were dropped.
+        if (reporter.logging()) reporter.log(label + ": queued " + event + " (" + event.getPriority() + ").");
         return Outcome.ACCEPTED;
     }
 

@@ -14,6 +14,8 @@ SIGNAL is LAB–001 from 10100 Labs, an initiative of FTC Team 10100, Phoenix Fo
 | SIGNAL Studio, the browser pattern designer | Working, version 0.2 |
 | Pattern specification | Version 1 |
 | SIGNAL Core, the Java library | Developer preview 0.1 |
+| SIGNAL Lab, research and diagnostics | First version, internal |
+| Hardware validation and driver research | Procedures ready; **no hardware test or driver study done yet** ([research](docs/research/)) |
 
 What has been checked:
 
@@ -23,7 +25,7 @@ What has been checked:
 - **Compiled:** exported Java, SIGNAL Core's FTC adapter and every example, against FTC SDK RobotCore 12.0.0.
 - **In a browser:** the editor at desktop, tablet and phone widths, with mouse and keyboard. Touch was not tested on a real device.
 - **Simulated only:** browser controller playback, using a fake controller in the page. Phone vibration was checked only as calls accepted by desktop Chrome, which has no motor. Sound was played through Web Audio but not listened to.
-- **Not tested yet:** any physical controller, phone vibration motor, Driver Station or robot, including SIGNAL Core on a Control Hub.
+- **Not tested yet:** any physical controller, phone vibration motor, Driver Station or robot, including SIGNAL Core on a Control Hub. Whether SIGNAL helps drivers at all is an open question; [docs/research](docs/research/) has the plan for finding out.
 
 ## Run Studio
 
@@ -35,7 +37,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. Studio has no server and no accounts. Saved patterns stay in your browser, so use **Export JSON** to back them up or share them.
+Open the address it prints. SIGNAL Lab, the research page, is linked from Studio's header. Studio has no server and no accounts. Saved patterns stay in your browser, so use **Export JSON** to back them up or share them.
 
 ## Use SIGNAL Core
 
@@ -72,7 +74,7 @@ gamepad1.runRumbleEffect(TargetLockedRumble.EFFECT);
 | [`spec/`](spec/) | The pattern format shared by Studio and Core |
 | [`core/`](core/) | SIGNAL Core, the Java library |
 | [`examples/`](examples/) | FTC integration examples |
-| [`docs/`](docs/) | [Architecture](docs/architecture.md), [haptic preview](docs/preview.md), [SIGNAL Core guides](docs/core/) |
+| [`docs/`](docs/) | [Architecture](docs/architecture.md), [haptic preview](docs/preview.md), [SIGNAL Core guides](docs/core/), [research](docs/research/) |
 
 ## Develop
 

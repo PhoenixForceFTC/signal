@@ -1,0 +1,41 @@
+/* SIGNAL Lab additions. Uses Studio's visual system (styles.css); adds only what Lab needs. */
+main.lab { max-width: 1100px; margin: 0 auto; padding: calc(var(--unit) * 3); display: grid; gap: calc(var(--unit) * 3); }
+.lab h2 { font-size: 20px; }
+.lab h3 { font-size: 15px; margin-bottom: var(--unit); }
+.lab h4 { font-size: 13px; margin: calc(var(--unit) * 2) 0 4px; }
+.lab fieldset { border: 0; border-top: 1px solid var(--rule); margin: 0; padding: calc(var(--unit) * 2) 0 0; }
+.lab legend { font-size: 13px; font-weight: 700; padding-right: var(--unit); }
+.lab-notice { border-left: 3px solid var(--ink); padding: 4px 0 4px calc(var(--unit) * 2); display: grid; gap: var(--unit); font-size: 13px; }
+.lab-tabs { justify-self: start; }
+.lab-message { font-size: 13px; }
+.lab-setup, .lab-results, .lab-finish { display: grid; gap: calc(var(--unit) * 2); }
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: calc(var(--unit) * 2); }
+.lab-grid legend { grid-column: 1 / -1; }
+.lab-field { display: grid; gap: 4px; align-content: start; font-size: 13px; }
+.lab-field input, .lab-field select, .lab-field textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--ink); border-radius: 0; min-width: 0; }
+.lab-field .button-row input { flex: 1; }
+.lab-inline { font-size: 13px; }
+.lab-inline input { font: inherit; padding: 4px 6px; border: 1px solid var(--ink); }
+.lab-patterns { display: flex; flex-wrap: wrap; gap: var(--unit) calc(var(--unit) * 3); font-size: 14px; }
+.lab-section { border-top: 1px solid var(--rule); padding-top: calc(var(--unit) * 2); display: grid; gap: var(--unit); }
+.lab-synthetic { border: 2px solid var(--accent); padding: var(--unit); font-size: 13px; font-weight: 700; }
+.lab-table { border-collapse: collapse; font-size: 13px; width: 100%; }
+.lab-table caption { text-align: left; font-weight: 700; padding: var(--unit) 0 4px; }
+.lab-table th, .lab-table td { border-bottom: 1px solid var(--rule-light); padding: 4px 8px 4px 0; text-align: left; vertical-align: top; }
+.lab-table th { font-weight: 700; }
+.lab-table tr[aria-selected="true"] { background: var(--shade); }
+.lab-matrix td, .lab-matrix thead th { text-align: right; }
+.lab-diagonal { font-weight: 700; background: var(--shade); }
+.lab-distribution td:nth-child(2) { width: 60%; }
+.lab-bar { display: block; height: 12px; background: var(--ink); min-width: 1px; }
+.lab-stats { font-size: 12px; }
+
+/* A running trial: nothing on screen hints at the pattern. */
+.lab-run { display: grid; gap: calc(var(--unit) * 3); width: 100%; max-width: 640px; margin: 10vh auto 0; }
+.lab-progress { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+.lab-big { font-size: 20px; padding: calc(var(--unit) * 4); width: 100%; }
+.lab-press { min-height: 40vh; }
+.lab-choices { display: grid; gap: var(--unit); }
+.lab-choices p { font-weight: 700; }
+.lab-choices button { text-align: left; font-size: 17px; padding: calc(var(--unit) * 2); }
+.lab-feedback { display: grid; gap: calc(var(--unit) * 2); font-size: 17px; }

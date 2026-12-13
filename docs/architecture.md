@@ -11,6 +11,8 @@ Studio  --writes-->  pattern JSON (/spec)  --read by-->  Core
    +--exports-->  a .java file with a Core Pattern
 ```
 
+SIGNAL Lab (`studio/lab.html`, `studio/src/lab/`) is a separate page for research and diagnostics: perception tests and local analysis. It reuses Studio's preview engine and the vocabulary, but nothing in the editor imports it, and it adds nothing to Core. See [research/lab.md](research/lab.md).
+
 The pattern specification in `/spec` is the contract between Studio and Core. Shared fixtures, expected results and preset files there are checked by both test suites. The FTC SDK export does not need Core, so teams can use Studio alone.
 
 ## Studio

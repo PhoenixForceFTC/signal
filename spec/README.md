@@ -56,6 +56,10 @@ Some behaviour the fixtures pin down, because it follows JavaScript's `JSON.pars
 
 [`v1/presets`](v1/presets) holds Studio's twelve presets as pattern files, numbered in Studio's order. Studio's preset list and Core's `Patterns` class are both tested against them.
 
+## Vocabulary
+
+[`v1/vocabulary`](v1/vocabulary) holds the SIGNAL tactile vocabulary: six FTC robot-state patterns, as ordinary version 1 files. Studio shows them as the **FTC vocabulary** group and Core has them as `Vocabulary`; both are tested against these files. Meanings, priorities and triggers are in [docs/research/tactile-vocabulary.md](../docs/research/tactile-vocabulary.md), because the pattern format itself has no fields for them.
+
 ## Changing the format
 
 Because readers reject unknown fields, even an optional new field is a breaking change. Put it in a `v2/` folder, leave `v1/` as it is, and update Studio and Core together.

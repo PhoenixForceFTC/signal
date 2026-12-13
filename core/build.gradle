@@ -28,9 +28,12 @@ sourceSets {
         java { exclude ftcPackage }
     }
     test {
-        // Studio's export for SIGNAL Core, compiled and checked against the shared fixtures.
+        // Studio's export for SIGNAL Core, compiled and checked against the shared fixtures, and
+        // the DAISY integration example, which uses no FTC classes outside its OpMode.
+        // OpModes need the FTC SDK: compileFtc compiles them instead.
         java {
             srcDir '../examples/core'
+            srcDir '../examples/daisy'
             exclude '**/*OpMode.java'
         }
     }

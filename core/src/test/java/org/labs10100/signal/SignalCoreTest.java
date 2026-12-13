@@ -570,14 +570,16 @@ public class SignalCoreTest {
         signal.trigger(tap);
         signal.trigger(jam);
         assertEquals(asList(
+                "Gamepad 1: queued \"tap\" (NORMAL).",
                 "Gamepad 1: playing \"tap\" (Short tap).",
+                "Gamepad 1: queued \"jam\" (HIGH).",
                 "Gamepad 1: \"jam\" interrupts \"tap\".",
                 "Gamepad 1: playing \"jam\" (Mechanism jammed).",
                 "Gamepad 1: dropped \"tap\" because its cooldown has not passed.",
                 "Ignored trigger(\"jam\"): it was also triggered in the previous loop."), lines);
         signal.setLog(null);
         signal.trigger(tap);
-        assertEquals(5, lines.size());
+        assertEquals(7, lines.size());
     }
 
     @Test

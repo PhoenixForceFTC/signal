@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Released",
+  "description": "Dash: one long pulse. An artifact left without a shot.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 300
+    }
+  ]
+}

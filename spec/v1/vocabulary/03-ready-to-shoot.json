@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Ready to shoot",
+  "description": "Dot dash: a short tap, then a long pulse. The shooter is ready.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 80
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 100
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 350
+    }
+  ]
+}

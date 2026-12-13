@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "Mechanism fault",
+  "description": "Dash dash dash: three long pulses. Check the robot.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 300
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 200
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 300
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 200
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 300
+    }
+  ]
+}
