@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "Action failed",
+  "description": "A long hit, then two fading taps. Falls, like a shrug.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 300
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 100
+    },
+    {
+      "motor1": 0.6,
+      "motor2": 0.6,
+      "durationMs": 120
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 100
+    },
+    {
+      "motor1": 0.3,
+      "motor2": 0.3,
+      "durationMs": 120
+    }
+  ]
+}

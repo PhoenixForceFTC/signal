@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "Attention required",
+  "description": "Three slow, even pulses. Look at the robot.",
+  "steps": [
+    {
+      "motor1": 0.7,
+      "motor2": 0.7,
+      "durationMs": 300
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 250
+    },
+    {
+      "motor1": 0.7,
+      "motor2": 0.7,
+      "durationMs": 300
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 250
+    },
+    {
+      "motor1": 0.7,
+      "motor2": 0.7,
+      "durationMs": 300
+    }
+  ]
+}

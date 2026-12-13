@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Double tap",
+  "description": "Two quick taps.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 80
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 90
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 80
+    }
+  ]
+}

@@ -1,5 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { totalDurationMs, validatePattern } from "./pattern";
+import { serializePattern, totalDurationMs, validatePattern } from "./pattern";
 import { BLANK, PRESETS } from "./presets";
 
 it("every preset and the blank pattern are valid", () => {
@@ -42,4 +43,13 @@ it("the presets are the published list", () => {
     "Heartbeat",
     "Endgame",
   ]);
+});
+
+it("match the preset files in /spec, which SIGNAL Core's Patterns class is tested against", () => {
+  const folder = new URL("../../../spec/v1/presets/", import.meta.url);
+  const files = readdirSync(folder).sort();
+  expect(files).toHaveLength(PRESETS.length);
+  PRESETS.forEach((preset, index) => {
+    expect(readFileSync(new URL(files[index] ?? "", folder), "utf8")).toBe(serializePattern(preset));
+  });
 });

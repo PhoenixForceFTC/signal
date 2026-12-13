@@ -74,6 +74,8 @@ Nothing is guessed or simulated. Playback stops when you press Stop or Space, ed
 
 ## Export
 
+Above Copy Java, **FTC SDK only** and **SIGNAL Core** choose what the Java is for. FTC SDK only is the default and needs nothing installed. SIGNAL Core exports a `Pattern` class and shows the lines that register and watch it. The instructions change with the choice, so each shows only what that path needs.
+
 **Copy Java** is the largest button on the page. On phones, where Export is far down the page, Play and Copy Java also sit in a bar pinned to the bottom of the screen. Under it are the file name, the folder it belongs in, and the one line that plays it. The generated file is folded away until asked for, so beginners are not met with code. JSON can be copied, downloaded, imported, or saved in the browser.
 
 ## Known usability problems

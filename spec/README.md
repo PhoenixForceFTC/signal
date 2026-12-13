@@ -1,6 +1,6 @@
 # SIGNAL pattern specification, version 1
 
-A pattern is a JSON file. Studio writes it and Core will read it. The formal definition is [`v1/pattern.schema.json`](v1/pattern.schema.json).
+A pattern is a JSON file. Studio writes it and SIGNAL Core reads it. The formal definition is [`v1/pattern.schema.json`](v1/pattern.schema.json).
 
 ```json
 {
@@ -43,6 +43,18 @@ The limits on name, description, step count and step length are SIGNAL's choices
 ## Fixtures
 
 Every implementation must accept all files in [`v1/fixtures/valid`](v1/fixtures/valid) and reject all files in [`v1/fixtures/invalid`](v1/fixtures/invalid).
+
+[`v1/fixtures/expected.json`](v1/fixtures/expected.json) says exactly what each file must read as: for valid files, the name, description and steps; for invalid files, the problems, in order and word for word. Studio's TypeScript tests and SIGNAL Core's Java tests both check it, so the two read every file the same way. Add an entry there with every new fixture.
+
+Some behaviour the fixtures pin down, because it follows JavaScript's `JSON.parse`:
+
+- `100`, `100.0` and `1e2` are the same number, so all are whole-number durations.
+- A field that appears twice keeps its last value.
+- "Not only spaces" uses JavaScript's list of white space, which includes characters such as U+00A0 and U+3000.
+
+## Presets
+
+[`v1/presets`](v1/presets) holds Studio's twelve presets as pattern files, numbered in Studio's order. Studio's preset list and Core's `Patterns` class are both tested against them.
 
 ## Changing the format
 

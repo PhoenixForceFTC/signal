@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "Heartbeat",
+  "description": "Two lub-dub beats.",
+  "steps": [
+    {
+      "motor1": 0.9,
+      "motor2": 0.9,
+      "durationMs": 80
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 70
+    },
+    {
+      "motor1": 0.5,
+      "motor2": 0.5,
+      "durationMs": 80
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 450
+    },
+    {
+      "motor1": 0.9,
+      "motor2": 0.9,
+      "durationMs": 80
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 70
+    },
+    {
+      "motor1": 0.5,
+      "motor2": 0.5,
+      "durationMs": 80
+    }
+  ]
+}

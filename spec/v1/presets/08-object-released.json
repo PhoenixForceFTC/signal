@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Object released",
+  "description": "Starts firm and fades without a gap, like a grip opening.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 120
+    },
+    {
+      "motor1": 0.6,
+      "motor2": 0.6,
+      "durationMs": 90
+    },
+    {
+      "motor1": 0.3,
+      "motor2": 0.3,
+      "durationMs": 90
+    }
+  ]
+}

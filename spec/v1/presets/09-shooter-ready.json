@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Shooter ready",
+  "description": "A light hum on motor 2, then one hard hit on both.",
+  "steps": [
+    {
+      "motor1": 0,
+      "motor2": 0.4,
+      "durationMs": 350
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 60
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 140
+    }
+  ]
+}

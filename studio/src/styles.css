@@ -58,7 +58,7 @@ button, .button, select {
 button:hover:enabled, .button:hover { background: var(--shade); }
 button:active:enabled { background: var(--select); }
 button:disabled { color: #8a8a8a; border-color: var(--rule); cursor: not-allowed; }
-button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+button[aria-pressed="true"], button[aria-pressed="true"]:hover:enabled { background: var(--ink); color: var(--paper); }
 .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 .primary:hover:enabled { background: var(--accent-dark); }
 .primary:disabled { background: var(--paper); }
@@ -238,6 +238,7 @@ input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 0; margi
 .export-panel { display: grid; gap: calc(var(--unit) * 3); }
 .errors { color: var(--accent-dark); border-left: 2px solid var(--accent); padding-left: 10px; font-size: 13px; display: grid; gap: 4px; }
 .java { display: grid; gap: 12px; }
+.export-target { justify-self: start; }
 .file-name { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
 .how-to { counter-reset: how; display: grid; gap: 10px; border-top: 1px solid var(--ink); padding-top: 12px; }
 .how-to li { counter-increment: how; display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 4px; row-gap: 4px; align-items: start; }

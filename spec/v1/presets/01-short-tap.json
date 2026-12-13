@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Short tap",
+  "description": "One quick tap.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 80
+    }
+  ]
+}

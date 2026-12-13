@@ -1,0 +1,1 @@
+{"version":1,"name":"","description":5,"loop":true,"steps":[{"motor1":2,"motor2":0,"durationMs":0.5,"ease":1},{"motor1":0,"motor2":0,"durationMs":100}]}

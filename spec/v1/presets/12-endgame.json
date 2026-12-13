@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Endgame",
+  "description": "Builds in three steps, then holds. Time is running out.",
+  "steps": [
+    {
+      "motor1": 0.3,
+      "motor2": 0.3,
+      "durationMs": 250
+    },
+    {
+      "motor1": 0.6,
+      "motor2": 0.6,
+      "durationMs": 250
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 600
+    }
+  ]
+}

@@ -13,15 +13,17 @@ SIGNAL is LAB–001 from 10100 Labs, an initiative of FTC Team 10100, Phoenix Fo
 | --- | --- |
 | SIGNAL Studio, the browser pattern designer | Working, version 0.2 |
 | Pattern specification | Version 1 |
-| SIGNAL Core, the Java library | Not started |
+| SIGNAL Core, the Java library | Developer preview 0.1 |
 
 What has been checked:
 
-- **Automated tests:** pattern validation, transforms, undo history, timeline maths, presets, storage, Java export, and preview conversion, capability detection, scheduling and cancellation.
-- **Compiled:** exported Java, against the FTC SDK 12.0.0 RobotCore API.
+- **Automated tests, Studio:** pattern validation, transforms, undo history, timeline maths, presets, storage, both Java exports, and preview conversion, capability detection, scheduling and cancellation.
+- **Automated tests, Core:** pattern parsing and validation, edge detection, cooldowns, priorities, cancellation, reset, shutdown and two-gamepad isolation, with a fake clock and fake gamepads.
+- **Shared:** Studio and Core read every fixture in `spec/v1` the same way, with the same error messages, and have the same presets.
+- **Compiled:** exported Java, SIGNAL Core's FTC adapter and every example, against FTC SDK RobotCore 12.0.0.
 - **In a browser:** the editor at desktop, tablet and phone widths, with mouse and keyboard. Touch was not tested on a real device.
 - **Simulated only:** browser controller playback, using a fake controller in the page. Phone vibration was checked only as calls accepted by desktop Chrome, which has no motor. Sound was played through Web Audio but not listened to.
-- **Not tested yet:** any physical controller, phone vibration motor, Driver Station or robot.
+- **Not tested yet:** any physical controller, phone vibration motor, Driver Station or robot, including SIGNAL Core on a Control Hub.
 
 ## Run Studio
 
@@ -34,6 +36,20 @@ npm run dev
 ```
 
 Open the address it prints. Studio has no server and no accounts. Saved patterns stay in your browser, so use **Export JSON** to back them up or share them.
+
+## Use SIGNAL Core
+
+SIGNAL Core plays the right pattern when something happens, with priorities and cooldowns, in a few lines:
+
+```java
+Signal signal = new Signal(gamepad1);
+signal.register("acquired", Patterns.DOUBLE_TAP);
+// every loop:
+signal.when("acquired", intake.hasArtifact());
+signal.update();
+```
+
+See [core/README.md](core/README.md) and the [installation guide](docs/core/installation.md).
 
 ## Put a pattern on your robot
 
@@ -54,9 +70,9 @@ gamepad1.runRumbleEffect(TargetLockedRumble.EFFECT);
 | --- | --- |
 | [`studio/`](studio/) | Web application: React, TypeScript, Vite |
 | [`spec/`](spec/) | The pattern format shared by Studio and Core |
-| [`core/`](core/) | Reserved for the Java library |
+| [`core/`](core/) | SIGNAL Core, the Java library |
 | [`examples/`](examples/) | FTC integration examples |
-| [`docs/`](docs/) | [Architecture and notes for the Core developer](docs/architecture.md), [haptic preview](docs/preview.md) |
+| [`docs/`](docs/) | [Architecture](docs/architecture.md), [haptic preview](docs/preview.md), [SIGNAL Core guides](docs/core/) |
 
 ## Develop
 
@@ -74,7 +90,13 @@ npm run lint
 npm run build
 ```
 
-`npm run build` also type checks. GitHub Actions runs all three on every pull request.
+`npm run build` also type checks. For SIGNAL Core, run this in `core/`. It needs JDK 17 or newer, and an Android SDK to compile against the FTC SDK:
+
+```bash
+./gradlew check
+```
+
+GitHub Actions runs all of these on every pull request.
 
 ## License
 

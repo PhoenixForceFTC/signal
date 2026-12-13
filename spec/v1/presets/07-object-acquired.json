@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Object acquired",
+  "description": "Swells without a gap and ends firm, like a grip closing.",
+  "steps": [
+    {
+      "motor1": 0.3,
+      "motor2": 0.3,
+      "durationMs": 70
+    },
+    {
+      "motor1": 0.6,
+      "motor2": 0.6,
+      "durationMs": 70
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 180
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "name": "Mechanism jammed",
+  "description": "Rapid left-right stutter, then a long buzz. Something is stuck.",
+  "steps": [
+    {
+      "motor1": 1,
+      "motor2": 0,
+      "durationMs": 60
+    },
+    {
+      "motor1": 0,
+      "motor2": 1,
+      "durationMs": 60
+    },
+    {
+      "motor1": 1,
+      "motor2": 0,
+      "durationMs": 60
+    },
+    {
+      "motor1": 0,
+      "motor2": 1,
+      "durationMs": 60
+    },
+    {
+      "motor1": 0,
+      "motor2": 0,
+      "durationMs": 80
+    },
+    {
+      "motor1": 1,
+      "motor2": 1,
+      "durationMs": 500
+    }
+  ]
+}

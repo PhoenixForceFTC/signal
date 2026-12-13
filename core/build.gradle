@@ -1,0 +1,117 @@
+// SIGNAL Core build.
+//
+//   ./gradlew test         Runs the tests. Needs only a JDK (17 or newer to run Gradle).
+//   ./gradlew compileFtc   Compiles the FTC adapter and the examples against the real FTC SDK.
+//   ./gradlew check        Both. compileFtc is skipped, with a warning, when no Android SDK is found.
+//
+// The library itself targets Java 8, like FTC TeamCode. Teams do not need Gradle to use it:
+// they copy src/main/java/org/labs10100/signal into TeamCode (see docs/core/installation.md).
+
+plugins {
+    id 'java-library'
+}
+
+group = 'org.labs10100'
+version = '0.1.0-preview'
+
+repositories {
+    mavenCentral()
+}
+
+// The FTC adapter (the ftc package) needs the FTC SDK, which only exists as Android libraries.
+// It is compiled separately below, so the core and its tests build on any computer.
+def ftcPackage = 'org/labs10100/signal/ftc/**'
+def ftcSdkVersion = findProperty('ftcSdkVersion') ?: '12.0.0'
+
+sourceSets {
+    main {
+        java { exclude ftcPackage }
+    }
+    test {
+        // Studio's export for SIGNAL Core, compiled and checked against the shared fixtures.
+        java {
+            srcDir '../examples/core'
+            exclude '**/*OpMode.java'
+        }
+    }
+}
+
+configurations {
+    ftcSdk { transitive = false }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    ftcSdk "org.firstinspires.ftc:RobotCore:${ftcSdkVersion}@aar"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.encoding = 'UTF-8'
+    // -options hides the warning that Java 8 is an old target, which is deliberate.
+    // -serial: nothing here is meant to be serialized.
+    options.compilerArgs += ['-Xlint:all', '-Xlint:-options', '-Xlint:-serial', '-Werror']
+}
+
+tasks.named('test') {
+    // The shared fixtures and presets in /spec are read from the tests.
+    systemProperty 'signal.spec', file('../spec').absolutePath
+    testLogging {
+        events 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = true // Shows the scheduler timing measurement.
+    }
+}
+
+/** android.jar from ANDROID_HOME, ANDROID_SDK_ROOT or -PandroidJar. Prefers API 30, as FTC targets. */
+def findAndroidJar = {
+    def given = findProperty('androidJar')
+    if (given) return file(given)
+    def homes = [System.getenv('ANDROID_HOME'), System.getenv('ANDROID_SDK_ROOT'),
+                 "${System.getProperty('user.home')}/Library/Android/sdk",
+                 "${System.getProperty('user.home')}/Android/Sdk"].findAll { it }
+    for (home in homes) {
+        def platforms = new File(home, 'platforms')
+        if (!platforms.isDirectory()) continue
+        def preferred = new File(platforms, 'android-30/android.jar')
+        if (preferred.isFile()) return preferred
+        def any = platforms.listFiles()
+                .findAll { new File(it, 'android.jar').isFile() }
+                .sort { -(it.name.replaceAll('\\D', '') ?: '0').toInteger() }
+        if (any) return new File(any.first(), 'android.jar')
+    }
+    return null
+}
+def androidJar = findAndroidJar()
+
+def unpackFtcSdk = tasks.register('unpackFtcSdk', Copy) {
+    from({ zipTree(configurations.ftcSdk.singleFile) }) {
+        include 'classes.jar'
+        rename { "RobotCore-${ftcSdkVersion}.jar" }
+    }
+    into layout.buildDirectory.dir('ftc-sdk')
+}
+
+def compileFtc = tasks.register('compileFtc', JavaCompile) {
+    group = 'verification'
+    description = "Compiles the FTC adapter and /examples against FTC SDK RobotCore ${ftcSdkVersion}."
+    dependsOn unpackFtcSdk
+    onlyIf('an Android SDK is installed') {
+        if (androidJar == null) {
+            def message = 'compileFtc skipped: no Android SDK found. Set ANDROID_HOME or pass -PandroidJar=/path/to/android.jar.'
+            if (project.hasProperty('requireFtc')) throw new GradleException(message)
+            logger.warn(message)
+        }
+        androidJar != null
+    }
+    source fileTree('src/main/java') { include ftcPackage }
+    source fileTree('../examples') { include '**/*.java' }
+    classpath = sourceSets.main.output +
+            files(layout.buildDirectory.file("ftc-sdk/RobotCore-${ftcSdkVersion}.jar")) +
+            files(androidJar ?: [])
+    destinationDirectory = layout.buildDirectory.dir('classes/ftc')
+}
+
+tasks.named('check') {
+    dependsOn compileFtc
+}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { javaClassName, toJava } from "./java";
+import { coreRegisterLine, javaClassName, javaEventName, toCoreJava, toJava } from "./java";
 import { parsePattern, type Pattern } from "./pattern";
 
 const pattern: Pattern = {
@@ -40,4 +40,46 @@ describe("javaClassName", () => {
     ["Café-alert!", "CafeAlertRumble"],
     ["警告", "CustomRumble"],
   ])("%s becomes %s", (name, expected) => expect(javaClassName(name)).toBe(expected));
+});
+
+describe("toCoreJava", () => {
+  it("turns the published fixture into the published SIGNAL Core example", () => {
+    const root = new URL("../../../", import.meta.url);
+    const json = readFileSync(new URL("spec/v1/fixtures/valid/target-locked.json", root), "utf8");
+    const example = readFileSync(new URL("examples/core/TargetLockedPattern.java", root), "utf8");
+    const result = parsePattern(json);
+    expect(result.ok && toCoreJava(result.pattern)).toBe(example);
+  });
+
+  it("writes the same steps as the FTC SDK export", () => {
+    expect(toCoreJava(pattern)).toContain(".step(0.333, 1.0, 250)");
+    expect(toCoreJava(pattern)).not.toContain(".description(");
+  });
+
+  it("keeps hostile names inside an ASCII string literal", () => {
+    const java = toCoreJava({ ...pattern, name: 'Say "hi" \\u0022 é 🤖', description: "line\nbreak\ttab" });
+    expect(java).toMatch(/^[\n -~]*$/); // ASCII only
+    expect(java).toContain('Pattern.builder("Say \\"hi\\" \\\\u0022 \\u00e9 \\ud83e\\udd16")');
+    expect(java).toContain('.description("line\\012break\\011tab")');
+  });
+
+  it("suggests a register line with a readable event name", () => {
+    expect(coreRegisterLine({ ...pattern, name: "Target locked" })).toBe(
+      'signal.register("targetLocked", TargetLockedPattern.PATTERN);',
+    );
+  });
+});
+
+describe("javaEventName", () => {
+  it.each([
+    ["Target locked", "targetLocked"],
+    ["Shooter READY", "shooterREADY"],
+    ["3 blips", "3Blips"],
+    ["警告", "event"],
+  ])("%s becomes %s", (name, expected) => expect(javaEventName(name)).toBe(expected));
+});
+
+it("names Core classes with a Pattern suffix", () => {
+  expect(javaClassName("Target locked", "Pattern")).toBe("TargetLockedPattern");
+  expect(javaClassName("警告", "Pattern")).toBe("CustomPattern");
 });

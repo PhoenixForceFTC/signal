@@ -1,0 +1,493 @@
+{
+  "_comment": "What every reader must produce for each fixture. Valid files: the pattern as read, with steps as [motor1, motor2, durationMs]. Invalid files: the exact problems, in order. Studio and Core are both tested against this file.",
+  "valid": {
+    "boundaries.json": {
+      "name": "Boundaries",
+      "description": "",
+      "steps": [
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0.333,
+          0.5,
+          10000
+        ]
+      ]
+    },
+    "target-locked.json": {
+      "name": "Target locked",
+      "description": "Two crisp pulses on both motors.",
+      "steps": [
+        [
+          1,
+          1,
+          120
+        ],
+        [
+          0,
+          0,
+          80
+        ],
+        [
+          1,
+          1,
+          120
+        ]
+      ]
+    },
+    "emoji-name.json": {
+      "name": "🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖🤖",
+      "description": "",
+      "steps": [
+        [
+          1,
+          0,
+          100
+        ]
+      ]
+    },
+    "whole-number-forms.json": {
+      "name": "Number forms",
+      "description": "",
+      "steps": [
+        [
+          1,
+          0,
+          100
+        ],
+        [
+          0.5,
+          1,
+          100
+        ]
+      ]
+    },
+    "pauses-only.json": {
+      "name": "Silence",
+      "description": "",
+      "steps": [
+        [
+          0,
+          0,
+          500
+        ]
+      ]
+    },
+    "most-steps.json": {
+      "name": "Most steps",
+      "description": "",
+      "steps": [
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ],
+        [
+          0.25,
+          0.75,
+          10
+        ]
+      ]
+    },
+    "repeated-field.json": {
+      "name": "Second",
+      "description": "",
+      "steps": [
+        [
+          1,
+          0,
+          100
+        ]
+      ]
+    }
+  },
+  "invalid": {
+    "blank-name.json": [
+      "Name is required."
+    ],
+    "continuous-duration.json": [
+      "Step 1: durationMs must be a whole number from 1 to 10000."
+    ],
+    "fractional-duration.json": [
+      "Step 1: durationMs must be a whole number from 1 to 10000."
+    ],
+    "intensity-not-number.json": [
+      "Step 1: motor1 must be a number from 0 to 1."
+    ],
+    "intensity-too-high.json": [
+      "Step 1: motor1 must be a number from 0 to 1."
+    ],
+    "missing-description.json": [
+      "Description must be text (it may be empty)."
+    ],
+    "no-steps.json": [
+      "Pattern must have 1 to 64 steps."
+    ],
+    "unknown-field.json": [
+      "Pattern has an unknown field: \"loop\"."
+    ],
+    "unknown-step-field.json": [
+      "Step 1 has an unknown field: \"ease\"."
+    ],
+    "wrong-version.json": [
+      "Unsupported version: 2. Expected 1."
+    ],
+    "malformed.json": [
+      "This file is not valid JSON."
+    ],
+    "not-an-object.json": [
+      "Pattern must be a JSON object."
+    ],
+    "missing-version.json": [
+      "Unsupported version: undefined. Expected 1."
+    ],
+    "string-version.json": [
+      "Unsupported version: \"1\". Expected 1."
+    ],
+    "zero-duration.json": [
+      "Step 1: durationMs must be a whole number from 1 to 10000."
+    ],
+    "duration-too-long.json": [
+      "Step 1: durationMs must be a whole number from 1 to 10000."
+    ],
+    "negative-intensity.json": [
+      "Step 1: motor2 must be a number from 0 to 1."
+    ],
+    "too-many-steps.json": [
+      "Pattern must have 1 to 64 steps."
+    ],
+    "name-too-long.json": [
+      "Name must be at most 60 characters."
+    ],
+    "description-too-long.json": [
+      "Description must be at most 280 characters."
+    ],
+    "unicode-blank-name.json": [
+      "Name is required."
+    ],
+    "step-not-object.json": [
+      "Step 1 must be an object."
+    ],
+    "many-problems.json": [
+      "Pattern has an unknown field: \"loop\".",
+      "Name is required.",
+      "Description must be text (it may be empty).",
+      "Step 1 has an unknown field: \"ease\".",
+      "Step 1: motor1 must be a number from 0 to 1.",
+      "Step 1: durationMs must be a whole number from 1 to 10000."
+    ]
+  }
+}

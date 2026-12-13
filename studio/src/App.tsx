@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useState, type ChangeEvent } from "react";
-import { ExportPanel } from "./components/ExportPanel";
+import { ExportPanel, type ExportTarget } from "./components/ExportPanel";
 import { PresetPicker } from "./components/PresetPicker";
 import { PreviewOutput } from "./components/PreviewOutput";
 import { Slider } from "./components/Slider";
 import { StepControls } from "./components/StepControls";
 import { Timeline } from "./components/Timeline";
 import { createHistory, record, redo, undo, type History } from "./domain/history";
-import { javaClassName, toJava } from "./domain/java";
+import { coreRegisterLine, coreWhenLine, javaClassName, toCoreJava, toJava } from "./domain/java";
 import {
   LIMITS,
   parsePattern,
@@ -60,6 +60,7 @@ export function App() {
   const [selectedRaw, setSelected] = useState(0);
   const [separateMotors, setSeparateMotors] = useState(false);
   const [snapMs, setSnapMs] = useState(10);
+  const [exportTarget, setExportTarget] = useState<ExportTarget>("sdk");
   const [message, setMessage] = useState(library.problem ?? "");
   const preview = usePreview();
 
@@ -72,8 +73,9 @@ export function App() {
   // Everything that leaves Studio (playback, Java, JSON, saved copies) uses `output`.
   const output = applyAdjustments(pattern, adjustments);
   const check = validatePattern(output);
-  const java = check.ok ? toJava(check.pattern) : null;
-  const className = javaClassName(output.name);
+  const core = exportTarget === "core";
+  const java = check.ok ? (core ? toCoreJava(check.pattern) : toJava(check.pattern)) : null;
+  const className = javaClassName(output.name, core ? "Pattern" : "Rumble");
   const errors = check.ok ? [] : [...check.errors, ...(validatePattern(pattern).ok ? [SPEED_HINT] : [])];
 
   const elapsed = preview.state.elapsedMs;
@@ -400,14 +402,18 @@ export function App() {
         <section className="stage export" aria-labelledby="export-title">
           <StageTitle id="export-title" number="03" title="Export" hint="Paste it into your robot code." />
           <ExportPanel
+            target={exportTarget}
+            onTarget={setExportTarget}
             java={java}
             className={className}
+            registerLine={coreRegisterLine(output)}
+            whenLine={coreWhenLine(output)}
             errors={errors}
             message={message}
             onCopy={(text, what) => void copy(text, what)}
             onDownloadJava={() => java && downloadText(`${className}.java`, java)}
             onCopyJson={() => void copy(serializePattern(output), "JSON")}
-            onDownloadJson={() => downloadText(`${className.replace(/Rumble$/, "")}.signal.json`, serializePattern(output))}
+            onDownloadJson={() => downloadText(`${className.replace(/(Rumble|Pattern)$/, "")}.signal.json`, serializePattern(output))}
             onImport={(event) => void importJson(event)}
             onSave={save}
           />

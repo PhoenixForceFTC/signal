@@ -1,16 +1,17 @@
 # Architecture
 
-For anyone changing Studio, and for the developer who will write SIGNAL Core.
+For anyone changing Studio or SIGNAL Core.
 
 ## The parts
 
 ```
-Studio  --writes-->  pattern JSON (/spec)  --read by-->  Core (future)
+Studio  --writes-->  pattern JSON (/spec)  --read by-->  Core
    |
-   +--exports-->  one .java file that needs only the FTC SDK
+   +--exports-->  a .java file that needs only the FTC SDK
+   +--exports-->  a .java file with a Core Pattern
 ```
 
-The JSON format is the only contract between Studio and Core. Exported Java does not need Core, so teams can use Studio today.
+The pattern specification in `/spec` is the contract between Studio and Core. Shared fixtures, expected results and preset files there are checked by both test suites. The FTC SDK export does not need Core, so teams can use Studio alone.
 
 ## Studio
 
@@ -54,26 +55,75 @@ How the editor behaves, and why, is in [interaction-design.md](interaction-desig
 
 **No workspace tooling.** Studio is the only JavaScript package, so the root needs no `package.json`.
 
-## Notes for SIGNAL Core
+## SIGNAL Core
 
-Read from the RobotCore 12.0.0 source (`com.qualcomm.robotcore.hardware.Gamepad`):
+Java 8 source in `core/src/main/java/org/labs10100/signal`. Teams copy the folder into TeamCode (see [installation](core/installation.md)).
+
+| Responsibility | Class | Depends on the FTC SDK |
+| --- | --- | --- |
+| Immutable pattern model | `Pattern`, `Pattern.Step`, `Pattern.Builder` | No |
+| Validation | `PatternRules`, `PatternException` | No |
+| Reading pattern files | `PatternJson`, with `Json`, a small strict JSON reader | No |
+| Built-in presets | `Patterns` | No |
+| Event registry and edge detection | `SignalCore`, `Event`, `Trigger` | No |
+| Feedback scheduling | `FeedbackScheduler`, `Priority` | No |
+| Hardware abstraction | `HapticOutput`, `Clock` | No |
+| Diagnostic logging | `SignalLog` | No |
+| FTC hardware adapter | `ftc.GamepadOutput` | Yes |
+| FTC integration | `ftc.Signal` | Yes |
+
+Only the `ftc` package imports the SDK, so everything else is tested on any computer with a fake clock and fake gamepads. `./gradlew compileFtc` compiles the `ftc` package and `/examples` against the real SDK.
+
+A loop goes: `when()` turns each condition into an event if it changed; the event is offered to the scheduler of each gamepad it plays on; `update()` lets each scheduler end, drop or start feedback, and starting calls `HapticOutput.play`, which calls `Gamepad.runRumbleEffect`.
+
+### Core decisions
+
+**One small interface for hardware.** `HapticOutput` has `play` and `stop`. It keeps the SDK out of the scheduling logic, and is the place to add other outputs later, such as LEDs.
+
+**Feedback only starts in `update()`.** `when()` and `trigger()` only ask. So a whole loop's events are compared by priority before anything is sent, and at most one effect goes to each gamepad per loop. The SDK would drop all but the last anyway: each gamepad has a one-item outgoing queue.
+
+**The first value of a condition is a starting point.** Otherwise a robot that starts with a game piece, or with a ready shooter, would buzz at the start of every match.
+
+**Equal priorities do not interrupt.** Cutting off a pattern halfway makes it unrecognisable, and two events of the same importance have no reason to prefer the newer. The newer one waits.
+
+**Late feedback is dropped.** A request that waits more than 500 ms (adjustable) is dropped. A buzz for something that happened a second ago is worse than none: the driver would link it to the wrong moment.
+
+**Bounded waiting.** At most 8 requests wait per gamepad, so a bug that triggers every loop cannot grow memory during a match.
+
+**Time from `System.nanoTime()`, through `Clock`.** It is monotonic, unlike the wall clock, and tests replace it.
+
+**Setup throws; the loop never does.** Mistakes in init (`register`, `event`, the setters) throw, so they show up the first time the OpMode initializes. Methods called in the loop (`when`, `trigger`, `update`, `playing`, `waiting`, `status`) never throw: an exception there stops the OpMode, and a typo in a branch that only runs mid-match would leave the robot dead for the rest of it. Their mistakes are recorded once each in `problems()`, shown by `status()`, and written to the Robot Controller log. Errors thrown by an output or a log are caught the same way. `register()` returns the `Event`, and passing it to `when(Event, ...)` lets the compiler catch typos that names cannot.
+
+**One `when()` per event per loop.** A second call before `update()` is reported and ignored. Teams checking two sensors for one event would otherwise alternate true and false every loop and fire the event each time its pattern ended.
+
+**`trigger()` in back-to-back loops counts once.** `if (holding) signal.trigger(...)` would otherwise replay every time the pattern ended. Two real, separate events one loop apart are not worth telling apart: the second would be a duplicate of the first anyway.
+
+**A gap between patterns.** Patterns that run straight into each other feel like one pattern the driver has never learned, and the SDK's one-item queue may cut the end of the first if it reaches the controller late. Core waits 100 ms (adjustable) after a pattern before starting the next. A higher priority than the last pattern skips the gap, as it could have interrupted. 100 ms is a guess until it is tried on controllers.
+
+**A hand-written JSON reader.** It is about 300 lines, adds no dependency, and reads exactly as JavaScript's `JSON.parse` does, which is what Studio uses: every number is a double, a repeated key keeps its last value. Validation messages are word for word Studio's, and `/spec/v1/fixtures/expected.json` checks both.
+
+**Copying source, not a package.** For a developer preview, copying a folder needs no Gradle change, no repository and no internet. The cost is manual updates.
+
+### From the FTC SDK source
+
+Read from RobotCore 12.0.0:
 
 - `runRumbleEffect` returns immediately and replaces whatever is playing.
 - Each gamepad has a one-item outgoing queue. A newer effect evicts one that has not been sent.
-- The SDK copies the effect on each call, so one static `RumbleEffect` can be used on both gamepads.
+- The SDK wraps the effect in a new object on each call but shares its list of steps. Core never changes a built effect, so it builds each one once and reuses it.
+- `stopRumble()` sends a zero-power continuous effect.
 - `isRumbling()` is a time-based guess. The controller does not report back.
+- `gamepad1` and `gamepad2` are set just before `init()` and `runOpMode()`, and the same objects are kept for the whole OpMode: new controller data is copied into them. Holding the reference is safe.
+- The SDK does not stop rumble when an OpMode ends. `Gamepad.reset()` clears input data only.
+- An iterative OpMode's `stop()` is not called if `init()`, `start()` or `loop()` throws: there is no `finally` around them. A `LinearOpMode` can use its own `finally`.
+- Every SIGNAL effect is finite, at most 64 steps of 10 seconds, and the presets are at most 1.4 seconds. So if cleanup is skipped, the current pattern still ends by itself.
+- Anything else that rumbles the same gamepad, including a team's own `gamepad1.rumble(...)` or a second `Signal`, replaces SIGNAL's effect in the one-item queue. SIGNAL cannot see this, so its priority rules only hold among its own events.
 
-What that suggests for Core:
+### Open questions
 
-1. **Never block.** No `sleep` and no waiting on `isRumbling()` in the robot loop.
-2. **Trigger on changes.** Calling `runRumbleEffect` every loop keeps restarting the effect.
-3. **Decide priorities.** The SDK lets the newest effect win. An endgame warning should probably beat a minor confirmation, and that is the main thing Core can add.
-4. **Load patterns during init,** not in the loop. Fail with a clear message that names the file.
-5. **Use the shared fixtures** in `/spec/v1/fixtures` as the first tests.
-6. **Target Java 8,** which is what the SDK's `build.common.gradle` sets.
-7. **Do not depend on any team's robot code.**
-
-Open questions for Core: where pattern files live on the Robot Controller, and whether Core needs JSON at all or can work from exported Java.
+- Whether Core should offer a Maven package once the API is stable.
+- Whether teams want falling-edge and change triggers, or whether rising edges are enough.
+- What a sensible default cooldown is, once drivers have used it.
 
 ## What still needs a physical test
 
@@ -81,6 +131,7 @@ Open questions for Core: where pattern files live on the Robot Controller, and w
 - The shortest pulse and pause a driver can feel. Very short steps may blur together.
 - Whether low power, around 10% to 30%, can be felt at all.
 - How close browser playback is to playback through the Driver Station.
+- SIGNAL Core on a Control Hub: that patterns play, that interruptions and shutdown stop rumble at once, and what it adds to loop time.
 - Whether the presets can be told apart during a real match.
 
 Record the controller model, SDK version and connection type with each result.

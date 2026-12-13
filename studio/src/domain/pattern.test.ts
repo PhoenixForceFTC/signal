@@ -17,15 +17,47 @@ const matchesSchema = new Ajv2020().compile(JSON.parse(read("pattern.schema.json
 const step = { motor1: 1, motor2: 0, durationMs: 100 };
 const valid = { version: 1, name: "Test", description: "", steps: [step] };
 
+/** What every reader must produce. SIGNAL Core's Java tests check the same file. */
+const expected = JSON.parse(read("fixtures/expected.json")) as {
+  valid: Record<string, { name: string; description: string; steps: [number, number, number][] }>;
+  invalid: Record<string, string[]>;
+};
+
+/** The schema check, or false for text that is not JSON at all. */
+function schemaAccepts(json: string): boolean {
+  try {
+    return matchesSchema(JSON.parse(json));
+  } catch {
+    return false;
+  }
+}
+
 describe("shared spec fixtures", () => {
-  it.each(fixtures("valid"))("accepts $file", ({ json }) => {
-    expect(parsePattern(json)).toMatchObject({ ok: true });
-    expect(matchesSchema(JSON.parse(json))).toBe(true);
+  it.each(fixtures("valid"))("accepts $file", ({ file, json }) => {
+    const result = parsePattern(json);
+    expect(schemaAccepts(json)).toBe(true);
+    const want = expected.valid[file];
+    expect(want, `${file} needs an entry in fixtures/expected.json`).toBeDefined();
+    expect(result).toEqual({
+      ok: true,
+      pattern: {
+        version: 1,
+        name: want?.name,
+        description: want?.description,
+        steps: want?.steps.map(([motor1, motor2, durationMs]) => ({ motor1, motor2, durationMs })),
+      },
+    });
   });
 
-  it.each(fixtures("invalid"))("rejects $file", ({ json }) => {
-    expect(parsePattern(json)).toMatchObject({ ok: false });
-    expect(matchesSchema(JSON.parse(json))).toBe(false);
+  it.each(fixtures("invalid"))("rejects $file", ({ file, json }) => {
+    expect(schemaAccepts(json)).toBe(false);
+    expect(expected.invalid[file], `${file} needs an entry in fixtures/expected.json`).toBeDefined();
+    expect(parsePattern(json)).toEqual({ ok: false, errors: expected.invalid[file] });
+  });
+
+  it("has no expectations for missing files", () => {
+    expect(Object.keys(expected.valid).sort()).toEqual(fixtures("valid").map(({ file }) => file).sort());
+    expect(Object.keys(expected.invalid).sort()).toEqual(fixtures("invalid").map(({ file }) => file).sort());
   });
 });
 
