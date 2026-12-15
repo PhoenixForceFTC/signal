@@ -30,6 +30,26 @@ What was checked before closing the redesign, how, and what was not. Run on 15 D
 | Under reduced motion, colour and opacity transitions on pseudo-elements still ran | The reduced-motion rule now covers `::before` and `::after` |
 | On phones, the pattern bar's "Close" label behind the open pattern sheet failed contrast through the scrim | Hidden while the sheet is open; the sheet has its own Close |
 
+## Polish pass (after `0e94348`)
+
+Checked in the in-app browser (Chromium) at 390 × 844 with touch emulation, 820 × 1180 and 1440 × 900 with a mouse. Touch at 820 px cannot be emulated there, so it was checked by applying Studio's own `(pointer: coarse)` rules to the page and measuring. Still no real device, screen reader or user.
+
+| Found | Changed |
+| --- | --- |
+| On touch screens wider than 760 px (tablets), the 44 px sizes for text links (Learn invitation, Save current, Download, Copy line, Keyboard shortcuts), the FTC vocabulary and "Show the file" disclosures, the name and description fields, the sliders and the steppers applied only to phones | The same sizes now apply to any `(pointer: coarse)` screen. Phones are unchanged; mouse layouts are unchanged |
+| The − and + steppers were 42 px tall inside their 44 px field | Their hit area now covers the field's 1 px border: 44 px, nothing drawn differently |
+| The phone sheet opened at the current pattern's row only, and group headings scrolled away | It opens with the current pattern's group at the top (unfolding the FTC vocabulary if needed), and group headings stay in view while their rows scroll |
+| The step × gave no feedback while pressed on touch | It turns ink while pressed, as it does on hover |
+| The spatial view at 800 to 1240 px wide put the stage beside the readouts, squeezing it to under 200 px and cropping the 3D controller; the 3D/2D/Reset view tools ran into the Simulation label | The view now stacks by its own width (a container query at 640 px), not the window's. At 800 px the stage is 414 × 240 px and nothing overlaps |
+| Learn's fingertip was a pale ring with an ink arrow, and on the black strength bar the arrow was ink on ink | The fingertip is an ink ring edged in paper, and the direction is a small labelled tag ("↓ drag", "→ drag") on paper, legible on bars and on paper |
+| The 2D controller (Spatial view 2D, Learn's intro, the homepage) was three rounded rectangles | It is drawn as one outline with shoulders, a touchpad, sticks, d-pad and plain face-button rings, no brand marks, and labels its grips M1 and M2 |
+| The 3D controller was a slab with two capsules for grips, which read as a toy | It is "PS5 Controller" by Taohid Animation (CC BY 4.0), slimmed to 1.2 MB, logo removed, drawn in paper and ink. The lower half of each grip warms toward orange with its motor; the credit is under the view |
+| The 3D view's contact shadow was a blurred radial gradient, against the no-gradients rule | Removed. The ripples sit on the floor plane instead |
+| After playback stopped, the last ripples froze on screen (the scene only draws on demand when stopped) | Ripples clear and the controller returns to rest when playback stops |
+| On a phone the 3D controller was cropped at the top, under the 3D/2D tools | The starting camera backs off on narrow stages, so the whole controller fits at 375, 800 and 1440 px |
+
+**Still under 44 px on touch:** the number text inside each Strength and Duration field (42 px within a 44 px bordered field), and the timeline's "+" inserters, whose 44 px hit area is overlapped by about 1 px at its edges by the neighbouring bar and step (measured 42 to 43 px).
+
 ## Screenshots
 
 Before (`26ff82f`) and after, at 1440 × 900, 1024 × 768 (touch) and 390 × 844 (phone), in `audit/verification/`:
@@ -85,7 +105,7 @@ axe found no contrast failures on: Studio desktop, Studio phone, the phone patte
 | ink-2 | surface-2 (export rail) | 9.11 |
 | ink-muted | surface-2 | 4.39: **fails 4.5**, which is why the rules forbid it there; axe found no use of it |
 | ink | signal orange (live fills) | 5.73 |
-| signal orange playhead | paper | 2.87: under 3:1. The playing step is also filled orange and the time is shown in text, so the line is not the only cue |
+| signal orange playhead | paper | 2.87 for the orange alone. **Changed in the polish pass:** the 2 px orange line now has a 1 px ink leading edge, so the playhead reaches at least 5.73:1 against everything it crosses (ink on paper 16.45, on surface-2 14.89, on the Intensity trim 7.71, on signal orange 5.73; orange on ink bars 5.73). No new colour, layout shift during playback 0.00004 |
 
 ## Reduced motion
 

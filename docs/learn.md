@@ -52,7 +52,7 @@ Nothing needs hardware. Play uses whatever output is available, which is the scr
 | --- | --- | --- |
 | Spotlight | dims the page by 14% except the control; glides 240 ms to each new lesson's control, then follows it exactly | Shows where to look without hiding the editor |
 | Card | rises 6 px over 240 ms; words slide in 4 px on each lesson | Marks a new lesson without a page change |
-| Gesture demonstrations | a fingertip presses, moves 22–28 px and lifts, every 1.6 s | Shows the gesture rather than describing it |
+| Gesture demonstrations | a fingertip (ink ring edged in paper) presses, moves 22–28 px and lifts, every 1.6 s, beside a small "↓ drag" or "→ drag" tag | Shows the gesture rather than describing it, and stays legible on a black bar |
 | Checklist | ticks appear one after another, 40 ms apart | A small reward at the end |
 
 All of it is turned off under reduced motion.

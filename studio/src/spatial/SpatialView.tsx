@@ -158,9 +158,24 @@ export function SpatialView({ played, elapsedMs, selected }: Props) {
           );
         })}
         <p className="note spatial-note">
-          {problem ? `${problem} ` : show3d ? "Drag to turn it, scroll to zoom. " : ""}A simulation, not a model of any real controller.
-          Real motors take time to spin up and stop, and controllers place and tune them differently.
+          {problem ? `${problem} ` : show3d ? "Drag to turn it, scroll to zoom. " : ""}A simulation of which motor runs and how
+          strongly, not of how any controller feels. Real motors take time to spin up and stop, and controllers place and tune
+          them differently.
         </p>
+        {show3d && (
+          // CC BY 4.0 asks for the title, author, licence and a note that it was changed.
+          <p className="note spatial-credit">
+            3D model:{" "}
+            <a className="link" href="https://skfb.ly/pyYTp" target="_blank" rel="noreferrer">
+              “PS5 Controller”
+            </a>{" "}
+            by Taohid Animation,{" "}
+            <a className="link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+            . Simplified and recoloured, logo removed.
+          </p>
+        )}
       </div>
     </section>
   );

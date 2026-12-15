@@ -1,7 +1,8 @@
 /*
  * SIGNAL Studio visual system, built on the 10100 Labs design system.
  * Warm paper, ink and hairlines. Signal orange marks only what is live: the step that is playing,
- * the playhead, the output lamp while playing, and keyboard focus. Square everywhere.
+ * the playhead and the output lamp while playing. Keyboard focus uses the darker --signal-text
+ * (5.07:1 on paper; signal itself is under 3:1). Square everywhere.
  * SIGNAL Lab shares this file, so the older variable names below stay as aliases.
  */
 @font-face { font-family: "Manrope"; font-weight: 400; font-display: swap; src: url("./fonts/manrope-latin-400-normal.woff2") format("woff2"); }
@@ -280,7 +281,9 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
 }
 .timeline[data-dragging="duration"], .timeline[data-dragging="duration"] * { cursor: ew-resize; }
 .timeline[data-dragging="power"], .timeline[data-dragging="power"] * { cursor: ns-resize; }
-.playhead { position: absolute; top: -6px; height: calc(var(--lanes-h) + var(--label-row) + 6px); border-left: 2px solid var(--signal); pointer-events: none; z-index: 3; }
+/* Orange alone is 2.87:1 on paper and vanishes over the orange playing step, so a 1 px ink edge leads it:
+   the line then reaches at least 5.73:1 against everything it crosses (paper, shade, rules, ink bars, orange). */
+.playhead { position: absolute; top: -6px; height: calc(var(--lanes-h) + var(--label-row) + 6px); border-left: 2px solid var(--signal); border-right: 1px solid var(--ink); pointer-events: none; z-index: 3; }
 .playhead-time { position: absolute; top: -18px; left: 4px; padding: 0 2px; background: var(--surface); font: 500 11px var(--mono); color: var(--ink); white-space: nowrap; }
 /* While a duration is dragged: lines at each snap position, counted from the step's start. */
 .snap-grid {
@@ -612,7 +615,8 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
   opacity: 0; transition: opacity var(--fast) var(--ease), background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 .step:hover .step-delete, .step:focus-within .step-delete { opacity: 1; }
-.step-delete:hover { background: var(--ink); color: var(--surface); }
+/* :active too: it is a span, not a button, so it misses button:active, and touch has no hover to show first. */
+.step-delete:hover, .step-delete:active { background: var(--ink); color: var(--surface); }
 @container (max-width: 46px) { .step-delete { display: none; } }
 .timeline[data-dragging] .step-delete { display: none; }
 
@@ -687,10 +691,14 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
 .motor-meter span { display: block; height: 100%; background: var(--ink); }
 .motor-readout[data-playing][data-on] .motor-meter span { background: var(--signal); }
 .spatial-note { font-size: 12px; margin-top: auto; }
+.spatial-credit { font-size: 12px; }
+.spatial-credit .link:hover { color: var(--signal-text); }
 
 .controller-2d { display: block; width: 100%; height: 100%; }
-.controller-2d-body > * { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
-.controller-2d-details > * { fill: var(--ink); }
+.controller-2d-body { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.c2d-line { fill: none; stroke: var(--ink); stroke-width: 1.25; }
+.c2d-solid { fill: var(--ink); }
+.grip-label { font: 500 12px var(--mono); fill: var(--ink-muted); letter-spacing: 0.04em; }
 .grip-fill { fill: var(--ink-2); }
 .grip-zone[data-playing] .grip-fill { fill: var(--signal); }
 .grip-outline { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; }
@@ -704,11 +712,16 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
   .grip-zone[data-motor="motor2"] .grip-rings circle + circle { animation-delay: 310ms; }
 }
 
-@media (max-width: 760px) {
+/* Stacks by the panel's own width, not the window's: between 760 and 1240 px the editor column is
+   narrow too, and side by side the stage was squeezed to under 200 px and cropped the controller. */
+#spatial-view { container-type: inline-size; }
+@container (max-width: 640px) {
   .spatial { grid-template-columns: 1fr; }
   .spatial-stage { min-height: 240px; border-right: 0; border-bottom: 1px solid var(--ink); }
   .spatial-side { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-4); }
-  .spatial-status, .spatial-note { grid-column: 1 / -1; }
+  .spatial-status, .spatial-note, .spatial-credit { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
   .spatial-toggle { margin-left: 0; }
 }
 
@@ -790,13 +803,18 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
 
 /* Demonstrations of the gesture a lesson asks for, drawn on the real handle or button. */
 .learn-demo { position: fixed; width: 0; height: 0; pointer-events: none; }
+/* The fingertip: an ink ring on paper, edged in paper, so it reads on black bars and on paper alike. */
 .learn-demo::before {
-  content: ""; position: absolute; left: -8px; top: -8px; width: 16px; height: 16px;
-  border: 2px solid var(--ink); border-radius: 50%; background: rgb(242 239 232 / 0.85);
+  content: ""; position: absolute; left: -9px; top: -9px; width: 18px; height: 18px;
+  border: 2px solid var(--ink); border-radius: 50%; background: var(--surface); outline: 2px solid var(--surface);
 }
-.learn-demo::after { position: absolute; left: -6px; top: 10px; font: 600 12px var(--mono); color: var(--ink); }
-.learn-demo[data-kind="down"]::after { content: "↓"; left: 12px; top: -8px; }
-.learn-demo[data-kind="right"]::after { content: "→"; left: 12px; top: -8px; }
+/* Which way to drag, in a small label like the drag readout's, so the arrow never sits ink on ink. */
+.learn-demo::after {
+  position: absolute; left: 16px; top: -10px; padding: 1px 5px;
+  background: var(--surface); border: 1px solid var(--ink); font: 500 11px/1.4 var(--mono); color: var(--ink); white-space: nowrap;
+}
+.learn-demo[data-kind="down"]::after { content: "↓ drag"; }
+.learn-demo[data-kind="right"]::after { content: "→ drag"; left: -24px; top: 16px; }
 .learn-demo[data-kind="press"]::before { left: -12px; top: -12px; width: 24px; height: 24px; background: none; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -843,7 +861,6 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
 }
 @media (max-width: 760px) {
   .learn-invite .duration { display: none; }
-  .masthead .learn-invite { margin-left: 0; }
 }
 
 /* ---------- Evidence: how far a claim has been checked (shared with Lab and docs) ---------- */
@@ -884,6 +901,20 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
   .pattern-button { min-height: 48px; }
   .inserter::before { inset: -11px; }
   .step-delete::before { content: ""; position: absolute; inset: -11px; }
+  /* The phone sizes below, for touch tablets too (until now they applied only under 760 px). */
+  .learn-invite .link, .export .link, .saved-head .link, .copy-line { display: inline-flex; align-items: center; min-height: 44px; }
+  .learn-invite-close { width: 44px; min-height: 44px; }
+  .library-group summary { min-height: 44px; display: flex; align-items: center; }
+  .code summary { padding: 14px 0; min-height: 44px; }
+  .name, .description { min-height: 44px; }
+  .advanced .segmented button, .advanced select { min-height: 44px; }
+  input[type="range"] { height: 44px; }
+  /* Hit areas only, so nothing moves: − and + reach over the field's 1 px border to its full 44 px,
+     and the info line's shortcuts link keeps its 36 px bar. */
+  .stepper { position: relative; }
+  .stepper::before { content: ""; position: absolute; inset: -1px 0; }
+  .keys-link { position: relative; }
+  .keys-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 }
 @media (max-width: 760px) {
   /* Masthead: one row (mark, lamp, Help); the first-visit invitation gets its own row. */
@@ -892,7 +923,8 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
   .lamp { display: none; }
   .lamp[data-state="live"] { display: flex; }
   .lamp .legend { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .masthead .learn-invite { order: 10; flex-basis: 100%; min-height: 44px; margin: 0 calc(var(--space-4) * -1) -6px; padding: 0 var(--space-4); border-top: 1px solid var(--rule); justify-content: space-between; }
+  /* Also names .lab + so it outranks the desktop spacing rule: the row runs edge to edge and its link starts on the wordmark's left edge. */
+  .masthead .learn-invite, .masthead .lab + .learn-invite { order: 10; flex-basis: calc(100% + var(--space-4) * 2); min-height: 44px; margin: 0 calc(var(--space-4) * -1) -6px; padding: 0 var(--space-4); border-top: 1px solid var(--rule); justify-content: space-between; }
   .learn-invite-close { width: 44px; min-height: 44px; }
   .help-menu summary { height: 44px; }
   .masthead .help-menu { margin-left: auto; }
@@ -912,9 +944,14 @@ input[type="range"]:hover::-moz-range-thumb, input[type="range"]:active::-moz-ra
     background: var(--surface); border-top: 2px solid var(--ink);
   }
   .library[data-open="true"] .sheet-head {
-    display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 2;
     margin: 0 calc(var(--space-4) * -1); padding: var(--space-2) var(--space-4); background: var(--surface); border-bottom: 1px solid var(--rule);
   }
+  /* Each group's heading stays under the sheet's head while its rows scroll, so a long list keeps its context.
+     61 px is the head: 8 + 44 (Close) + 8 padding and a 1 px rule. */
+  .library[data-open="true"] .library-group > .legend,
+  .library[data-open="true"] .library-group > summary,
+  .library[data-open="true"] .saved-head { position: sticky; top: 61px; z-index: 1; padding-top: var(--space-2); background: var(--surface); }
   .sheet-head .small { min-height: 44px; }
   .library[data-open="true"] .sheet-scrim {
     display: block; position: fixed; inset: 0; z-index: 69; min-height: 0; padding: 0; border: 0; background: rgb(17 17 16 / 0.4); cursor: default;

@@ -7,7 +7,7 @@ How SIGNAL Studio behaves and why. The goal: someone who has never designed hapt
 The screen is organised around four numbered actions: **01 Choose → 02 Customize → 03 Experience → 04 Export**. There are no pages or tabs, and no tutorial stands in the way: [SIGNAL Learn](learn.md) is optional, under **Help**, and works inside this same screen. Each area carries its number as a small legend, and the info line at the bottom says "Choose a pattern, shape it, play it to feel it, then copy the Java" until the pointer or focus lands on something.
 
 - **01 Choose**, the left rail: every preset, drawn at its true length on one shared scale, so a tap looks short and Endgame looks long. The FTC vocabulary, the research set shared with SIGNAL Core and Lab, is folded at the bottom. Saved patterns and **Save current** sit here too, next to the list they add to.
-- **02 Customize**, the centre: a title block (name, description, length, steps, source), the timeline, the selected step's fields, and the whole-pattern sliders. Undo, Redo and Revert sit at the top of this area.
+- **02 Customize**, the centre: a title block (name, description, length, steps), the timeline, the selected step's fields, and the whole-pattern sliders. Undo, Redo and Revert sit at the top of this area.
 - **03 Experience**, directly under the timeline: Play, where it plays ("On"), and one line saying what that output keeps and loses, or asking "Did you feel it?" afterwards. The browser's four facts are folded under **Evidence**.
 - **04 Export**, the right rail: the target, **Copy Java** as the one primary button, then only the steps that target needs, and the pattern file.
 
@@ -54,7 +54,7 @@ Every control has a one-line `data-hint`. The info line at the foot of the scree
 
 ### Colour
 
-Signal orange means live. At rest the only orange is the keyboard focus ring. While a pattern plays, the playing step, the playhead and the output lamp in the masthead are orange, and nothing else is. Copy Java and Play are ink.
+Signal orange means live. At rest nothing is orange. The keyboard focus ring uses `signal-text`, a darker orange (5.07:1 on paper), because signal orange is 2.87:1, under the 3:1 a focus indicator needs. While a pattern plays, the playing step, the playhead and the output lamp in the masthead are orange, and nothing else is. Copy Java and Play are ink.
 
 ## The timeline is the real data
 
@@ -75,7 +75,7 @@ Every number on the timeline, including the values shown during a drag, is read 
 - **Step lengths** are written under the bars as a chain of dimension lines. The selected step's is drawn in ink.
 - **Pulses under 50 ms** have their length underlined, and the hint says why: a rumble motor may not spin up enough to be felt. They are allowed; the warning is information, not an error.
 - **Selection:** the selected step is shaded, its edges run the full height, and its strength is printed on the bar. Hovering any step shows its strength.
-- **Playback:** the playing step turns orange and an orange playhead sweeps across, labelled with the elapsed time. With reduced motion, the playhead is hidden and only the playing step changes.
+- **Playback:** the playing step turns orange and an orange playhead sweeps across, labelled with the elapsed time. A 1 px ink edge leads the orange line so it stays visible over paper and over the orange step itself. With reduced motion, the playhead is hidden and only the playing step changes.
 
 **Editing**
 
@@ -164,7 +164,7 @@ Every change to the pattern, including opening another preset, goes into the und
 
 There are twelve presets in four groups: Taps, Status, Mechanisms and Rhythms. Drivers feel "how many and how long" much more reliably than "how strong", so no two presets share a rhythm. A test enforces this.
 
-Opening a preset gives you a copy to change. The preset itself never changes, and Studio says "the preset itself is unchanged" once you edit it. **Revert** next to that note puts back the pattern as it was opened, and resets Intensity and Speed. It is an ordinary edit, so Undo brings the changes back.
+Opening a preset gives you a copy to change. The preset itself never changes. Once you edit it, a line above the title says where it came from ("Edited from Double tap."), and **Revert** beside it puts back the pattern as it was opened, and resets Intensity and Speed. It is an ordinary edit, so Undo brings the changes back.
 
 ## Overall intensity and speed
 

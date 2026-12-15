@@ -66,7 +66,8 @@ function targetsFor(lesson: LessonId, spatialOpen: boolean): Targets | null {
   }
 }
 
-function copyFor(lesson: LessonId, props: Props, libraryHidden: boolean): { title: string; text: string } {
+// keyHints: only with a fine pointer (mouse or trackpad). Phones and tablets get no keyboard words.
+function copyFor(lesson: LessonId, props: Props, libraryHidden: boolean, keyHints: boolean): { title: string; text: string } {
   switch (lesson) {
     case "intro":
       return {
@@ -79,9 +80,9 @@ function copyFor(lesson: LessonId, props: Props, libraryHidden: boolean): { titl
         text: libraryHidden ? `Open the patterns and pick ${LEARN_PATTERN.name}.` : `Pick ${LEARN_PATTERN.name}. It swells and ends firm, like a grip closing.`,
       };
     case "strength":
-      return { title: "Height is strength", text: "Drag the top of the bar up or down. Keys: ↑ ↓." };
+      return { title: "Height is strength", text: `Drag the top of the bar up or down.${keyHints ? " Keys: ↑ ↓." : ""}` };
     case "duration":
-      return { title: "Width is time", text: "Drag the bar's right edge. Keys: [ ]." };
+      return { title: "Width is time", text: `Drag the bar's right edge.${keyHints ? " Keys: [ ]." : ""}` };
     case "channels":
       return props.spatialOpen
         ? { title: "One motor in each grip", text: "Motor 1 is on the left, motor 2 on the right. This pattern drives both." }
@@ -112,13 +113,19 @@ const SUMMARY: Partial<Record<LessonId, string>> = {
   export: "Copied FTC Java",
 };
 
-const REDUCED = "(prefers-reduced-motion: reduce)";
-const subscribeReduced = (callback: () => void) => {
-  const query = window.matchMedia?.(REDUCED);
-  query?.addEventListener("change", callback);
-  return () => query?.removeEventListener("change", callback);
-};
-const readReduced = () => window.matchMedia?.(REDUCED).matches ?? false;
+// A media query as a store for useSyncExternalStore: read now, and re-render when it changes.
+function mediaQuery(query: string) {
+  return {
+    subscribe: (callback: () => void) => {
+      const list = window.matchMedia?.(query);
+      list?.addEventListener("change", callback);
+      return () => list?.removeEventListener("change", callback);
+    },
+    read: () => window.matchMedia?.(query).matches ?? false,
+  };
+}
+const reduced = mediaQuery("(prefers-reduced-motion: reduce)");
+const finePointer = mediaQuery("(pointer: fine)");
 
 interface Box {
   readonly top: number;
@@ -186,12 +193,13 @@ function placeCard(spot: Box | null, height: number, beside: Box | null): Geomet
 
 export default function Coach(props: Props) {
   const { lesson, completed, spatialOpen } = props;
-  const reducedMotion = useSyncExternalStore(subscribeReduced, readReduced, () => false);
+  const reducedMotion = useSyncExternalStore(reduced.subscribe, reduced.read, () => false);
+  const keyHints = useSyncExternalStore(finePointer.subscribe, finePointer.read, () => false);
   const card = useRef<HTMLElement>(null);
   const changedAt = useRef(0);
   const [geometry, setGeometry] = useState<Geometry | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
-  const copy = copyFor(lesson, props, geometry?.libraryHidden ?? false);
+  const copy = copyFor(lesson, props, geometry?.libraryHidden ?? false, keyHints);
   const { number, count } = lessonNumber(lesson);
   const handsOn = LESSONS.filter((entry) => entry.completesOn !== null);
   const showDemo = !(lesson === "preview" && props.playing);
@@ -234,7 +242,7 @@ export default function Coach(props: Props) {
     const targets = targetsFor(lesson, false);
     const element = targets ? firstVisible(targets.spot) : null;
     if (element instanceof HTMLElement) {
-      element.scrollIntoView({ block: "nearest", inline: "nearest", behavior: readReduced() ? "auto" : "smooth" });
+      element.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduced.read() ? "auto" : "smooth" });
       element.focus({ preventScroll: true });
     } else {
       card.current?.querySelector<HTMLElement>("[data-main]")?.focus({ preventScroll: true });

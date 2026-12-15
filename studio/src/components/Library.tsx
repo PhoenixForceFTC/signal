@@ -29,9 +29,21 @@ export function Library({ groups, reference, saved, current, currentName, onPick
   // Opened (on narrow screens): bring the keyboard to the pattern in use, so arrow-free
   // Tab and Enter pick another straight away. Phones show the library as a sheet.
   useEffect(() => {
-    if (!open) return;
-    const current = body.current?.querySelector<HTMLElement>('.pattern-button[aria-pressed="true"]') ?? body.current?.querySelector<HTMLElement>(".pattern-button");
-    current?.focus({ preventScroll: false });
+    const sheet = body.current;
+    if (!open || !sheet) return;
+    const current = sheet.querySelector<HTMLElement>('.pattern-button[aria-pressed="true"]') ?? sheet.querySelector<HTMLElement>(".pattern-button");
+    // The FTC vocabulary is folded; unfold it if the pattern in use is there, so it can be seen.
+    const folded = current?.closest("details");
+    if (folded) folded.open = true;
+    // On phones the sheet scrolls by itself. Start it with the pattern's group heading just under
+    // the sheet's own head, so the pattern in use and its group are on screen without scrolling.
+    const scrolls = sheet.scrollHeight > sheet.clientHeight;
+    const group = current?.closest<HTMLElement>(".library-group");
+    if (scrolls && group) {
+      const head = sheet.querySelector<HTMLElement>(".sheet-head")?.offsetHeight ?? 0;
+      sheet.scrollTop += group.getBoundingClientRect().top - sheet.getBoundingClientRect().top - head;
+    }
+    current?.focus({ preventScroll: scrolls });
   }, [open]);
 
   const close = () => {
