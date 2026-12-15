@@ -53,3 +53,14 @@ export function redo<T>(history: History<T>): History<T> {
     mergeKey: null,
   };
 }
+
+/**
+ * Takes back the change still being merged under `mergeKey`, as if it never happened.
+ * Used when a drag is cancelled with Escape, so it leaves no empty step in the history.
+ * Does nothing if a different change came last. Redo history cleared by the drag stays cleared.
+ */
+export function discardMerge<T>(history: History<T>, mergeKey: string): History<T> {
+  const previous = history.past.at(-1);
+  if (history.mergeKey !== mergeKey || history.past.length === 0) return history;
+  return { past: history.past.slice(0, -1), present: previous as T, future: [], mergeKey: null };
+}

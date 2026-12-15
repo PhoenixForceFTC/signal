@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { LIMITS, type Pattern, type Step } from "../domain/pattern";
 import { NEW_PAUSE, NEW_PULSE } from "../domain/presets";
 import { stepKind, stepStarts } from "../domain/timeline";
@@ -9,13 +10,24 @@ interface Props {
   /** The pattern after overall intensity and speed, when they change anything. */
   played: Pattern | null;
   selected: number;
+  /** One Strength field when true, a field per motor when false. Same pattern either way. */
   linked: boolean;
   onSelect: (index: number) => void;
   onChange: (next: Pattern, mergeKey?: string) => void;
 }
 
-/** Typed values and buttons for the selected step: everything the timeline does, without dragging. */
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The id of the first typed field, so Enter on the timeline can jump straight to it. */
+export const FIRST_STEP_FIELD = "step-first-field";
+
+/**
+ * The selected step, typed: everything the timeline does, without dragging.
+ * Strength and Duration are always here. Rarer actions sit in the ··· menu, and the
+ * per-motor fields appear only when the motors are shown separately.
+ */
 export function StepControls({ pattern, played, selected, linked, onSelect, onChange }: Props) {
+  const menu = useRef<HTMLDetailsElement>(null);
   const step = pattern.steps[selected];
   if (!step) return null;
   const count = pattern.steps.length;
@@ -28,14 +40,22 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
     onSelect(selected + 1);
   }
 
-  const percentField = (label: string, motors: (keyof Step)[], value: number) => (
+  /** Runs a menu action and folds the menu away again. */
+  function act(action: () => void) {
+    action();
+    if (menu.current) menu.current.open = false;
+  }
+
+  const percentField = (label: string, motors: (keyof Step)[], value: number, hint: string, id?: string) => (
     <NumberField
       key={`${selected}-${label}`}
+      id={id}
       label={label}
       value={Math.round(value * 100)}
       min={0}
       max={100}
       unit="%"
+      hint={hint}
       onCommit={(percent) =>
         onChange(updateStep(pattern, selected, Object.fromEntries(motors.map((motor) => [motor, percent / 100]))))
       }
@@ -43,17 +63,17 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
   );
 
   return (
-    <div className="step-controls">
-      <div className="step-summary">
-        <h3>
-          Step {selected + 1} <span className="muted">of {count}</span>
-        </h3>
-        <p className="measure">
+    <section className="step-bar" aria-label={`Selected step, ${selected + 1} of ${count}`}>
+      <div className="step-id">
+        <p className="legend legend-ink">
+          Step {pad(selected + 1)} / {pad(count)}
+        </p>
+        <p className="data">
           {stepKind(step)} · {start}–{start + step.durationMs} ms
         </p>
         {playedStep && (
-          <p className="measure accent-text">
-            exports as{" "}
+          <p className="data accent-text">
+            exports{" "}
             {linked
               ? `${Math.round(playedStep.motor1 * 100)}%`
               : `${Math.round(playedStep.motor1 * 100)}% / ${Math.round(playedStep.motor2 * 100)}%`}
@@ -64,8 +84,11 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
 
       <div className="fields">
         {linked
-          ? percentField("Strength", ["motor1", "motor2"], step.motor1)
-          : [percentField("Motor 1", ["motor1"], step.motor1), percentField("Motor 2", ["motor2"], step.motor2)]}
+          ? percentField("Strength", ["motor1", "motor2"], step.motor1, "How strong this step is. 0% is a pause.", FIRST_STEP_FIELD)
+          : [
+              percentField("Motor 1", ["motor1"], step.motor1, "Motor 1, usually the heavy left motor. Controllers differ.", FIRST_STEP_FIELD),
+              percentField("Motor 2", ["motor2"], step.motor2, "Motor 2, usually the light right motor. Controllers differ."),
+            ]}
         <NumberField
           key={`${selected}-duration`}
           label="Duration"
@@ -73,61 +96,76 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
           min={1}
           max={LIMITS.durationMs}
           unit="ms"
+          hint="How long this step lasts, to the millisecond."
           onCommit={(durationMs) => onChange(updateStep(pattern, selected, { durationMs }))}
         />
       </div>
 
-      <div className="button-row">
-        <button type="button" disabled={full} onClick={() => add(NEW_PULSE)}>
-          Add pulse
+      <div className="step-actions">
+        <button type="button" disabled={full} data-hint="Adds a full-strength 150 ms pulse after this step." onClick={() => add(NEW_PULSE)}>
+          + Pulse
         </button>
-        <button type="button" disabled={full} onClick={() => add(NEW_PAUSE)}>
-          Add pause
+        <button type="button" disabled={full} data-hint="Adds a 100 ms pause after this step." onClick={() => add(NEW_PAUSE)}>
+          + Pause
         </button>
-        <span className="divider" aria-hidden="true" />
-        <button
-          type="button"
-          disabled={full}
-          onClick={() => {
-            onChange(duplicateStep(pattern, selected));
-            onSelect(selected + 1);
-          }}
-        >
-          Duplicate
-        </button>
-        <button
-          type="button"
-          aria-label={`Move step ${selected + 1} earlier`}
-          disabled={selected === 0}
-          onClick={() => {
-            onChange(moveStep(pattern, selected, selected - 1));
-            onSelect(selected - 1);
-          }}
-        >
-          ← Earlier
-        </button>
-        <button
-          type="button"
-          aria-label={`Move step ${selected + 1} later`}
-          disabled={selected === count - 1}
-          onClick={() => {
-            onChange(moveStep(pattern, selected, selected + 1));
-            onSelect(selected + 1);
-          }}
-        >
-          Later →
-        </button>
-        <button
-          type="button"
-          disabled={count === 1}
-          onClick={() => {
-            onChange(removeStep(pattern, selected));
-            onSelect(Math.min(selected, count - 2));
-          }}
-        >
-          Delete
-        </button>
+        <details className="menu" ref={menu}>
+          <summary aria-label="More step actions" data-hint="Duplicate, move or delete this step.">
+            ···
+          </summary>
+          <div className="menu-panel">
+            <button
+              type="button"
+              disabled={full}
+              onClick={() =>
+                act(() => {
+                  onChange(duplicateStep(pattern, selected));
+                  onSelect(selected + 1);
+                })
+              }
+            >
+              Duplicate <kbd>⌘/Ctrl D</kbd>
+            </button>
+            <button
+              type="button"
+              aria-label={`Move step ${selected + 1} earlier`}
+              disabled={selected === 0}
+              onClick={() =>
+                act(() => {
+                  onChange(moveStep(pattern, selected, selected - 1));
+                  onSelect(selected - 1);
+                })
+              }
+            >
+              Move earlier <kbd>⌥←</kbd>
+            </button>
+            <button
+              type="button"
+              aria-label={`Move step ${selected + 1} later`}
+              disabled={selected === count - 1}
+              onClick={() =>
+                act(() => {
+                  onChange(moveStep(pattern, selected, selected + 1));
+                  onSelect(selected + 1);
+                })
+              }
+            >
+              Move later <kbd>⌥→</kbd>
+            </button>
+            <button
+              type="button"
+              disabled={count === 1}
+              onClick={() =>
+                act(() => {
+                  onChange(removeStep(pattern, selected));
+                  onSelect(Math.min(selected, count - 2));
+                })
+              }
+            >
+              Delete <kbd>⌫</kbd>
+            </button>
+          </div>
+        </details>
       </div>
-    </div>
+    </section>
   );
 }

@@ -57,9 +57,9 @@ export function PreviewOutput({ capabilities, choice, target, autoTarget, state,
   const live = state.playing && delivery === "accepted";
 
   return (
-    <div className="preview-output" aria-live="polite">
-      <label className="inline-select">
-        Preview on
+    <div className="preview-output">
+      <label className="output-select" data-hint="Where Play sends the pattern. Auto picks a controller, then phone vibration, then the screen.">
+        <span className="legend">On</span>
         <select value={choice} onChange={(event) => onChoose(event.target.value as OutputChoice)}>
           {OUTPUT_ORDER.map((option) => (
             <option key={option} value={option}>
@@ -71,51 +71,58 @@ export function PreviewOutput({ capabilities, choice, target, autoTarget, state,
         </select>
       </label>
 
-      <p className="note">{OUTPUT_INFO[output].limits}</p>
+      <div className="output-status" aria-live="polite">
+        {askFelt ? (
+          <p className="felt-question">
+            Did you feel it?{" "}
+            <button type="button" className="small" onClick={() => onFelt(true)}>
+              Yes
+            </button>{" "}
+            <button type="button" className="small" onClick={() => onFelt(false)}>
+              No
+            </button>
+          </p>
+        ) : note ? (
+          <p className="output-note">{note}</p>
+        ) : felt === false && !state.playing ? (
+          <p className="note">
+            {output === "controller"
+              ? "Check the controller's cable or pairing, and that the browser window is in front."
+              : "Check that vibration is on in the phone's settings and that silent mode allows it."}
+          </p>
+        ) : (
+          <p className="note">
+            {output === "vibration" && capability.usable && delivery === "idle" ? capability.status : OUTPUT_INFO[output].limits}
+          </p>
+        )}
+      </div>
 
       {output !== "screen" && (
-        <dl className="evidence">
-          <div>
-            <dt>API</dt>
-            <dd>{capability.api ? "Supported" : "Not supported"}</dd>
-          </div>
-          <div>
-            <dt>Hardware</dt>
-            <dd>{capability.hardware === "found" && capability.device ? capability.device : HARDWARE_TEXT[capability.hardware]}</dd>
-          </div>
-          <div data-live={live || undefined}>
-            <dt>Playback</dt>
-            <dd>{DELIVERY_TEXT[delivery]}</dd>
-          </div>
-          {physical && (
+        <details className="evidence-details">
+          <summary className="legend" data-hint="What the browser has reported. Only you can say whether you felt it.">
+            Evidence
+          </summary>
+          <dl className="evidence">
             <div>
-              <dt>Felt</dt>
-              <dd>{felt === undefined ? "Not confirmed" : felt ? "Yes, you confirmed" : "No, you said"}</dd>
+              <dt>API</dt>
+              <dd>{capability.api ? "Supported" : "Not supported"}</dd>
             </div>
-          )}
-        </dl>
-      )}
-
-      {output === "vibration" && capability.usable && delivery === "idle" && <p className="note">{capability.status}</p>}
-      {note && <p className="output-note">{note}</p>}
-
-      {askFelt && (
-        <p className="felt-question">
-          Did you feel it?{" "}
-          <button type="button" onClick={() => onFelt(true)}>
-            Yes
-          </button>{" "}
-          <button type="button" onClick={() => onFelt(false)}>
-            No
-          </button>
-        </p>
-      )}
-      {felt === false && !state.playing && (
-        <p className="note">
-          {output === "controller"
-            ? "Check the controller's cable or pairing, and that the browser window is in front."
-            : "Check that vibration is on in the phone's settings and that silent mode allows it."}
-        </p>
+            <div>
+              <dt>Hardware</dt>
+              <dd>{capability.hardware === "found" && capability.device ? capability.device : HARDWARE_TEXT[capability.hardware]}</dd>
+            </div>
+            <div data-live={live || undefined}>
+              <dt>Playback</dt>
+              <dd>{DELIVERY_TEXT[delivery]}</dd>
+            </div>
+            {physical && (
+              <div>
+                <dt>Felt</dt>
+                <dd>{felt === undefined ? "Not confirmed" : felt ? "Yes, you confirmed" : "No, you said"}</dd>
+              </div>
+            )}
+          </dl>
+        </details>
       )}
     </div>
   );

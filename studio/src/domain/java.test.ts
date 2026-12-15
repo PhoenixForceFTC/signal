@@ -39,7 +39,14 @@ describe("javaClassName", () => {
     ["Gamepad", "GamepadRumble"],
     ["Café-alert!", "CafeAlertRumble"],
     ["警告", "CustomRumble"],
+    ["Shot rumble", "ShotRumble"],
+    ["Rumble", "RumbleRumble"],
   ])("%s becomes %s", (name, expected) => expect(javaClassName(name)).toBe(expected));
+
+  it("does not repeat a suffix the name already ends with", () => {
+    expect(javaClassName("Untitled pattern", "Pattern")).toBe("UntitledPattern");
+    expect(javaClassName("Untitled pattern")).toBe("UntitledPatternRumble");
+  });
 });
 
 describe("toCoreJava", () => {

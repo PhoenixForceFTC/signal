@@ -92,7 +92,9 @@ export function javaClassName(patternName: string, suffix: "Rumble" | "Pattern" 
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join("");
   if (base === "") return `Custom${suffix}`;
-  return `${/^[0-9]/.test(base) ? "Pattern" : ""}${base}${suffix}`;
+  // "Untitled pattern" already ends in the suffix: UntitledPattern, not UntitledPatternPattern.
+  const stem = base.endsWith(suffix) && base !== suffix ? base.slice(0, -suffix.length) : base;
+  return `${/^[0-9]/.test(stem) ? "Pattern" : ""}${stem}${suffix}`;
 }
 
 /** "Target locked" becomes "targetLocked": a short, readable name for signal.register(). */

@@ -56,9 +56,10 @@ See [core/README.md](core/README.md) and the [installation guide](docs/core/inst
 ## Put a pattern on your robot
 
 1. **Choose** a preset, or start a new pattern.
-2. **Shape** it. Drag a step's top edge to change its strength and its right edge to change its length, or type exact values.
-3. **Export** it. Choose **Copy Java** and save it as a new file in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
-3. Call it once when something happens:
+2. **Customize** it. Drag a step's top edge to change its strength and its right edge to change its length, or type exact values.
+3. **Experience** it. Press **Play** (or Space) to feel it on a connected controller, or see it on screen.
+4. **Export** it. Choose **Copy Java** and save it as a new file in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
+5. Call it once when something happens:
 
 ```java
 gamepad1.runRumbleEffect(TargetLockedRumble.EFFECT);

@@ -6,7 +6,7 @@ Browser preview is an aid to design. It is not the robot. A controller rumbled b
 
 ## Outputs
 
-The **Preview on** menu beside Play picks one output. The screen always plays as well, and it is what you get when the chosen output cannot play.
+The **On** menu beside Play (in 03 Experience) picks one output. The screen always plays as well, and it is what you get when the chosen output cannot play.
 
 | Output | Keeps | Loses | Browser API |
 | --- | --- | --- | --- |

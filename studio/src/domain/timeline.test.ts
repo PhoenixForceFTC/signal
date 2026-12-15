@@ -39,11 +39,12 @@ describe("positions in time", () => {
 
 describe("timeline scale", () => {
   it.each([
-    [80, 500],
-    [320, 500],
+    [80, 200],
+    [250, 300],
+    [320, 400],
     [800, 1000],
     [1500, 2000],
-    [9000, 12_000],
+    [9000, 11_000],
   ])("a %d ms pattern shows %d ms", (total, view) => expect(viewDurationMs(total)).toBe(view));
 
   it.each([

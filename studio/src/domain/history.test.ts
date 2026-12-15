@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createHistory, HISTORY_LIMIT, record, redo, undo } from "./history";
+import { createHistory, discardMerge, HISTORY_LIMIT, record, redo, undo } from "./history";
 
 describe("history", () => {
   it("undoes and redoes in order", () => {
@@ -52,5 +52,27 @@ describe("history", () => {
     for (let value = 1; value <= HISTORY_LIMIT + 20; value += 1) history = record(history, value);
     expect(history.past).toHaveLength(HISTORY_LIMIT);
     expect(history.past[0]).toBe(20);
+  });
+});
+
+describe("discardMerge", () => {
+  it("takes back a merged drag as if it never happened", () => {
+    let history = record(createHistory("a"), "b");
+    history = record(history, "c", "drag-1");
+    history = record(history, "d", "drag-1");
+    const discarded = discardMerge(history, "drag-1");
+    expect(discarded.present).toBe("b");
+    expect(discarded.past).toEqual(["a"]);
+    expect(undo(discarded).present).toBe("a");
+  });
+
+  it("does nothing when another change came last", () => {
+    const history = record(record(createHistory("a"), "b", "drag-1"), "c", "typing");
+    expect(discardMerge(history, "drag-1")).toBe(history);
+  });
+
+  it("does nothing when the drag never changed anything", () => {
+    const history = record(createHistory("a"), "b");
+    expect(discardMerge(history, "drag-2")).toBe(history);
   });
 });

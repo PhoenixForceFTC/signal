@@ -6,12 +6,13 @@ interface Props {
   value: number;
   display: string;
   hideLabel?: boolean;
+  hint?: string;
   onChange: (value: number) => void;
 }
 
-export function Slider({ label, min, max, step, value, display, hideLabel = false, onChange }: Props) {
+export function Slider({ label, min, max, step, value, display, hideLabel = false, hint, onChange }: Props) {
   return (
-    <label className="slider">
+    <label className="slider" data-hint={hint}>
       <span className={hideLabel ? "visually-hidden" : "slider-label"}>{label}</span>
       <input
         type="range"

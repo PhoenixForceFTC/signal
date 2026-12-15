@@ -1,14 +1,18 @@
-import { useEffect, useEffectEvent, useState, type ChangeEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent } from "react";
 import { ExportPanel, type ExportTarget } from "./components/ExportPanel";
-import { PresetPicker } from "./components/PresetPicker";
+import { BitTag, SignalGlyph } from "./components/Glyphs";
+import { InfoLine } from "./components/InfoLine";
+import { KeysDialog } from "./components/KeysDialog";
+import { Library } from "./components/Library";
 import { PreviewOutput } from "./components/PreviewOutput";
 import { Slider } from "./components/Slider";
-import { StepControls } from "./components/StepControls";
+import { FIRST_STEP_FIELD, StepControls } from "./components/StepControls";
 import { Timeline } from "./components/Timeline";
-import { createHistory, record, redo, undo, type History } from "./domain/history";
+import { TitleBlock } from "./components/TitleBlock";
+import { changedSteps, describeChange } from "./domain/changes";
+import { createHistory, discardMerge, record, redo, undo, type History } from "./domain/history";
 import { coreRegisterLine, coreWhenLine, javaClassName, toCoreJava, toJava } from "./domain/java";
 import {
-  LIMITS,
   parsePattern,
   serializePattern,
   totalDurationMs,
@@ -16,6 +20,7 @@ import {
   type Pattern,
 } from "./domain/pattern";
 import { BLANK, PRESET_GROUPS, PRESETS } from "./domain/presets";
+import { OUTPUT_INFO } from "./preview/capabilities";
 import { VOCABULARY_GROUP } from "./domain/vocabulary";
 import { mapTime, stepIndexAt } from "./domain/timeline";
 import { applyAdjustments, linkMotors, motorsLinked, NO_ADJUSTMENTS, type Adjustments } from "./domain/transform";
@@ -44,15 +49,49 @@ const SNAP_CHOICES = [
 ];
 
 const SOURCE_TEXT: Record<Source["kind"], string> = {
-  preset: "From preset",
-  saved: "Saved pattern",
-  new: "New pattern",
-  file: "Imported from file",
+  preset: "Preset",
+  saved: "Saved",
+  new: "New",
+  file: "File",
 };
 
 const browserStorage = () => window.localStorage;
-const PICKER_GROUPS = [...PRESET_GROUPS, VOCABULARY_GROUP];
 const firstPattern = PRESETS[1] as Pattern;
+const ADVANCED_KEY = "signal.studio.advanced";
+/** How long a message stays in the info line before the hints come back. */
+const MESSAGE_MS = 8000;
+/** How long Copy Java says "Copied" (or that copying failed) before it goes back to normal. */
+const COPIED_MS = 1600;
+
+/**
+ * A visual cue for the last discrete change: which steps it touched, or that a whole pattern
+ * was loaded. `n` counts cues, so the timeline can restart its animation for each new one.
+ * Drags set no cue: the bars already move under the pointer.
+ */
+export interface Cue {
+  readonly n: number;
+  readonly kind: "edit" | "load";
+  readonly steps: readonly number[];
+}
+
+/** What changed between two editing states, as a cue. */
+function cueFor(before: Doc, after: Doc, n: number): Cue {
+  const loaded =
+    after.source.pattern !== before.source.pattern ||
+    (after.pattern === after.source.pattern && before.pattern !== after.pattern);
+  return loaded
+    ? { n, kind: "load", steps: [] }
+    : { n, kind: "edit", steps: changedSteps(before.pattern.steps, after.pattern.steps) };
+}
+
+/** Whether Advanced was left open last time. A preference only, so failures are ignored. */
+function loadAdvanced(): boolean {
+  try {
+    return window.localStorage.getItem(ADVANCED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function App() {
   const [library, setLibrary] = useState(() => loadPatterns(browserStorage));
@@ -64,6 +103,11 @@ export function App() {
   const [snapMs, setSnapMs] = useState(10);
   const [exportTarget, setExportTarget] = useState<ExportTarget>("sdk");
   const [message, setMessage] = useState(library.problem ?? "");
+  const [cue, setCue] = useState<Cue>({ n: 0, kind: "load", steps: [] });
+  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
+  const [advanced, setAdvanced] = useState(loadAdvanced);
+  const keysDialog = useRef<HTMLDialogElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
   const preview = usePreview();
 
   const { pattern, adjustments, source } = history.present;
@@ -85,6 +129,18 @@ export function App() {
   const playheadMs = elapsed === null ? null : mapTime(output, pattern, elapsed);
 
   useEffect(() => {
+    if (copied === null) return;
+    const timer = window.setTimeout(() => setCopied(null), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  useEffect(() => {
+    if (message === "") return;
+    const timer = window.setTimeout(() => setMessage(""), MESSAGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+
+  useEffect(() => {
     if (!isEdited) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
@@ -93,6 +149,7 @@ export function App() {
 
   function commit(next: Doc, mergeKey?: string) {
     preview.stop();
+    if (!mergeKey?.startsWith("drag-")) setCue((cue) => cueFor(history.present, next, cue.n + 1));
     setHistory((current) => record(current, next, mergeKey ?? null));
   }
 
@@ -118,16 +175,33 @@ export function App() {
     setMessage(`Back to the original "${source.pattern.name}". Undo brings your changes back.`);
   }
 
+  // What Undo and Redo would change, in a few words, worked out from the history itself.
+  const lastDone = history.past.at(-1);
+  const nextRedo = history.future[0];
+  const undoLabel = lastDone ? describeChange(lastDone, history.present) : "";
+  const redoLabel = nextRedo ? describeChange(history.present, nextRedo) : "";
+
   const undoChange = () => {
+    if (!lastDone) return;
     preview.stop();
+    setCue((cue) => cueFor(history.present, lastDone, cue.n + 1));
     setHistory(undo);
-    setMessage("");
+    setMessage(`Undid ${undoLabel}. Redo with ⌘/Ctrl Shift Z.`);
   };
   const redoChange = () => {
+    if (!nextRedo) return;
     preview.stop();
+    setCue((cue) => cueFor(history.present, nextRedo, cue.n + 1));
     setHistory(redo);
-    setMessage("");
+    setMessage(`Redid ${redoLabel}.`);
   };
+
+  /** A drag cancelled with Escape: put the pattern back and leave no undo step behind. */
+  function cancelDrag(mergeKey: string) {
+    preview.stop();
+    setHistory((current) => discardMerge(current, mergeKey));
+    setMessage("Drag cancelled.");
+  }
   // Playback only ever starts here, from a click or a key press, never from an edit.
   const togglePlay = () => (elapsed === null ? check.ok && preview.play(output) : preview.stop());
 
@@ -145,6 +219,9 @@ export function App() {
     } else if (event.key === " " && !typing && !target.matches("button, summary, a, label")) {
       event.preventDefault();
       togglePlay();
+    } else if (event.key === "?" && !typing && !command) {
+      event.preventDefault();
+      showKeys();
     }
   });
 
@@ -153,6 +230,27 @@ export function App() {
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, []);
+
+  function showKeys() {
+    const dialog = keysDialog.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  function toggleAdvanced() {
+    const next = !advanced;
+    setAdvanced(next);
+    try {
+      window.localStorage.setItem(ADVANCED_KEY, next ? "1" : "0");
+    } catch {
+      // Only a preference: if the browser refuses, it is simply not remembered.
+    }
+  }
+
+  /** A new pattern starts with its name selected, ready to type over. */
+  function startNew() {
+    open(BLANK, "new");
+    requestAnimationFrame(() => nameField.current?.select());
+  }
 
   function setMotorMode(separate: boolean) {
     setSeparateMotors(separate);
@@ -204,94 +302,149 @@ export function App() {
   }
 
   async function copy(text: string, what: string) {
+    const java = what === "Java";
     try {
       await navigator.clipboard.writeText(text);
       setMessage(`${what} copied.`);
+      if (java) setCopied("ok");
     } catch {
       setMessage("The browser blocked copying. Use Download instead.");
+      if (java) setCopied("failed");
     }
   }
 
+  const playing = elapsed !== null;
+  const outputLabel = OUTPUT_INFO[preview.target.output].label;
+  const chosenUnusable = preview.choice !== "auto" && preview.target.output !== preview.choice;
+  const lamp = playing ? "live" : chosenUnusable ? "off" : "ready";
+  const lampText = playing ? "Playing" : chosenUnusable ? "Not available, using screen" : "Ready";
+  const playButton = (extra: string) => (
+    <button
+      type="button"
+      className={`play ${playing ? "" : "primary"} ${extra}`}
+      aria-keyshortcuts="Space"
+      disabled={!check.ok}
+      data-hint={`Plays the pattern on ${outputLabel.toLowerCase()}. Space starts and stops it.`}
+      onClick={togglePlay}
+    >
+      {playing ? "■ Stop" : "▶ Play"}
+    </button>
+  );
+
   return (
-    <>
+    <div className="app">
       <header className="masthead">
         <p className="wordmark">
+          <SignalGlyph width={36} />
           SIGNAL <span>Studio</span>
         </p>
         <p className="tagline">Feel what your robot knows.</p>
+        <p className="lamp" data-state={lamp}>
+          <span className="lamp-light" aria-hidden="true" />
+          <span className="legend legend-ink">
+            {outputLabel} · {lampText}
+          </span>
+        </p>
         <p className="lab">
-          LAB–001 · 10100 Labs ·{" "}
-          <a href="./lab.html">
-            SIGNAL Lab
-          </a>
+          <BitTag value={1} width={22} label="LAB–001" />
+          <span className="legend">LAB–001</span>
+          <a href="./lab.html">SIGNAL Lab</a>
         </p>
       </header>
 
       <main className="workspace">
-        <section className="stage choose" aria-labelledby="choose-title">
-          <StageTitle id="choose-title" number="01" title="Choose" hint="Start from a preset or a blank pattern." />
-          <PresetPicker
-            groups={PICKER_GROUPS}
-            saved={library.patterns}
-            current={source.pattern}
-            onPick={(next, kind) => open(next, kind)}
-            onNew={() => open(BLANK, "new")}
-            onDelete={remove}
-          />
-        </section>
+        <Library
+          groups={PRESET_GROUPS}
+          reference={VOCABULARY_GROUP}
+          saved={library.patterns}
+          current={source.pattern}
+          currentName={pattern.name}
+          onPick={(next, kind) => open(next, kind)}
+          onNew={startNew}
+          onSave={save}
+          onDelete={remove}
+        />
 
-        <section className="stage shape" aria-labelledby="shape-title">
-          <StageTitle id="shape-title" number="02" title="Shape" hint="Drag the steps, or type exact values below." />
-
-          <div className="identity">
-            <label>
-              <span className="visually-hidden">Pattern name</span>
-              <input
-                className="name"
-                value={pattern.name}
-                maxLength={LIMITS.nameLength}
-                placeholder="Name this pattern"
-                aria-invalid={pattern.name.trim() === ""}
-                onChange={(event) => edit({ ...pattern, name: event.target.value }, "name")}
-              />
-            </label>
+        <section className="editor" aria-labelledby="customize-title">
+          <div className="editor-head">
+            <h2 id="customize-title" className="legend">
+              <span className="legend-number">02</span> Customize
+            </h2>
             <p className="provenance">
-              {SOURCE_TEXT[source.kind]}
-              {source.kind !== "new" && ` “${source.pattern.name}”`}
-              {isEdited && (
+              {isEdited ? (
                 <>
-                  <span className="edited">
-                    {" "}
-                    · edited{source.kind === "preset" && ", the preset itself is unchanged"} ·{" "}
-                  </span>
-                  <button type="button" className="link" onClick={revert}>
+                  Edited{source.kind === "preset" && ". The preset itself is unchanged"}.{" "}
+                  <button type="button" className="link" onClick={revert} data-hint="Puts back the pattern as it was opened. Undo reverses this too.">
                     {source.kind === "new" ? "Start over" : "Revert"}
                   </button>
                 </>
-              )}
+              ) : null}
             </p>
-            <label>
-              <span className="visually-hidden">Description</span>
-              <input
-                className="description"
-                value={pattern.description}
-                maxLength={LIMITS.descriptionLength}
-                placeholder="What should the driver understand?"
-                onChange={(event) => edit({ ...pattern, description: event.target.value }, "description")}
-              />
-            </label>
+            <div className="history" role="group" aria-label="History">
+              {undoLabel && (
+                <span className="history-label" aria-hidden="true">
+                  {undoLabel}
+                </span>
+              )}
+              <button
+                type="button"
+                className="small"
+                aria-keyshortcuts="Control+Z Meta+Z"
+                aria-label={undoLabel ? `Undo ${undoLabel}` : "Undo"}
+                disabled={!lastDone}
+                data-hint={`Undo ${undoLabel}. ⌘/Ctrl Z. Every change can be undone, even opening another pattern.`}
+                onClick={undoChange}
+              >
+                ↶ Undo
+              </button>
+              <button
+                type="button"
+                className="small"
+                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                aria-label={redoLabel ? `Redo ${redoLabel}` : "Redo"}
+                disabled={!nextRedo}
+                data-hint={`Redo ${redoLabel}. ⌘/Ctrl Shift Z.`}
+                onClick={redoChange}
+              >
+                ↷ Redo
+              </button>
+            </div>
           </div>
 
-          <div className="transport">
-            <button
-              type="button"
-              className="play"
-              aria-keyshortcuts="Space"
-              disabled={!check.ok}
-              onClick={togglePlay}
-            >
-              {elapsed === null ? "▶ Play" : "■ Stop"}
-            </button>
+          <TitleBlock
+            pattern={pattern}
+            totalMs={totalDurationMs(pattern)}
+            exportedMs={adjustments.speed !== 1 && check.ok ? totalDurationMs(output) : null}
+            source={SOURCE_TEXT[source.kind]}
+            sourceName={source.kind === "new" ? "" : source.pattern.name}
+            nameRef={nameField}
+            onChange={edit}
+          />
+
+          <Timeline
+            pattern={pattern}
+            played={output}
+            linked={linked}
+            selected={selected}
+            activeStep={activeStep}
+            playheadMs={playheadMs}
+            elapsedMs={elapsed}
+            snapMs={snapMs}
+            onSelect={setSelected}
+            onChange={edit}
+            onCancel={cancelDrag}
+            onEditValues={() => document.getElementById(FIRST_STEP_FIELD)?.focus()}
+            cue={cue}
+          />
+          {adjustments.intensity !== 1 && (
+            <p className="note trim-note">Grey tops are the part Intensity cuts on export.</p>
+          )}
+
+          <section className="experience" aria-labelledby="experience-title">
+            <h2 id="experience-title" className="legend">
+              <span className="legend-number">03</span> Experience
+            </h2>
+            {playButton("")}
             <PreviewOutput
               capabilities={preview.capabilities}
               choice={preview.choice}
@@ -301,66 +454,7 @@ export function App() {
               onChoose={preview.choose}
               onFelt={preview.confirmFelt}
             />
-            <div className="history" role="group" aria-label="History">
-              <button type="button" aria-keyshortcuts="Control+Z Meta+Z" disabled={history.past.length === 0} onClick={undoChange}>
-                Undo
-              </button>
-              <button
-                type="button"
-                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-                disabled={history.future.length === 0}
-                onClick={redoChange}
-              >
-                Redo
-              </button>
-            </div>
-          </div>
-
-          <Timeline
-            pattern={pattern}
-            played={output}
-            linked={linked}
-            selected={selected}
-            activeStep={activeStep}
-            playheadMs={playheadMs}
-            snapMs={snapMs}
-            onSelect={setSelected}
-            onChange={edit}
-          />
-
-          <div className="timeline-footer">
-            <p className="measure">
-              <b>{totalDurationMs(pattern)} ms</b> · {pattern.steps.length} step{pattern.steps.length === 1 ? "" : "s"}
-              {adjustments.speed !== 1 && check.ok && (
-                <span className="accent-text"> · exports as {totalDurationMs(output)} ms</span>
-              )}
-              {adjustments.intensity !== 1 && <span className="accent-text"> · grey tops are cut by Intensity</span>}
-            </p>
-            <label className="inline-select">
-              Snap
-              <select value={snapMs} onChange={(event) => setSnapMs(Number(event.target.value))}>
-                {SNAP_CHOICES.map(({ ms, label }) => (
-                  <option key={ms} value={ms}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="segmented" role="group" aria-label="Motors">
-              <button type="button" aria-pressed={linked} onClick={() => setMotorMode(false)}>
-                Linked motors
-              </button>
-              <button type="button" aria-pressed={!linked} onClick={() => setMotorMode(true)}>
-                Separate motors
-              </button>
-            </div>
-          </div>
-          <p className="keys note" aria-hidden="true">
-            Drag a step: sideways to move it, up or down for strength, its right edge for duration.
-            <br />
-            Keys on a selected step: ← → select · ↑ ↓ strength · [ ] duration · ⌥← ⌥→ move · ⌘/Ctrl D duplicate ·
-            ⌫ delete · Space play · ⌘/Ctrl Z undo
-          </p>
+          </section>
 
           <StepControls
             pattern={pattern}
@@ -371,8 +465,10 @@ export function App() {
             onChange={edit}
           />
 
-          <div className="whole">
-            <h3>Whole pattern</h3>
+          <section className="whole" aria-labelledby="whole-title">
+            <h3 id="whole-title" className="legend">
+              Whole pattern
+            </h3>
             <Slider
               label="Intensity"
               min={10}
@@ -380,6 +476,7 @@ export function App() {
               step={5}
               value={Math.round(adjustments.intensity * 100)}
               display={`${Math.round(adjustments.intensity * 100)}%`}
+              hint="Scales every step's strength on export and playback. The steps keep their own values."
               onChange={(percent) => adjust({ intensity: percent / 100 }, "intensity")}
             />
             <Slider
@@ -389,70 +486,103 @@ export function App() {
               step={5}
               value={Math.round(adjustments.speed * 100)}
               display={`${adjustments.speed.toFixed(2)}×`}
+              hint="Plays every step faster or slower on export and playback. The steps keep their own values."
               onChange={(percent) => adjust({ speed: percent / 100 }, "speed")}
             />
-            <p className="note">
-              {isAdjusted ? (
-                <>
-                  Applied on export and playback. Steps keep their own values, so dragging still edits them.{" "}
-                  <button type="button" className="link" onClick={() => adjust(NO_ADJUSTMENTS)}>
-                    Reset
-                  </button>
-                </>
-              ) : (
-                "Scales every step at once when exported."
-              )}
-            </p>
-          </div>
+            {isAdjusted && (
+              <button type="button" className="link" onClick={() => adjust(NO_ADJUSTMENTS)}>
+                Reset
+              </button>
+            )}
+            <button
+              type="button"
+              className="advanced-toggle"
+              aria-expanded={advanced || !linked}
+              aria-controls="advanced"
+              disabled={!linked}
+              data-hint="Separate motors, snapping and keyboard shortcuts."
+              onClick={toggleAdvanced}
+            >
+              Advanced
+            </button>
+          </section>
+
+          {(advanced || !linked) && (
+            <section className="advanced" id="advanced" aria-label="Advanced">
+              <div className="segmented" role="group" aria-label="Motors">
+                <button
+                  type="button"
+                  aria-pressed={linked}
+                  data-hint="One Strength lane drives both motors. Right for most patterns."
+                  onClick={() => setMotorMode(false)}
+                >
+                  Motors together
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!linked}
+                  data-hint="A lane and a field per motor. Motor 1 is usually the heavy left one."
+                  onClick={() => setMotorMode(true)}
+                >
+                  Separate
+                </button>
+              </div>
+              <label className="inline-select" data-hint="Drag steps in whole multiples. With snapping on, strength moves in 5% steps.">
+                <span className="legend">Snap</span>
+                <select value={snapMs} onChange={(event) => setSnapMs(Number(event.target.value))}>
+                  {SNAP_CHOICES.map(({ ms, label }) => (
+                    <option key={ms} value={ms}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="link" onClick={showKeys}>
+                Keyboard shortcuts
+              </button>
+            </section>
+          )}
         </section>
 
-        <section className="stage export" aria-labelledby="export-title">
-          <StageTitle id="export-title" number="03" title="Export" hint="Paste it into your robot code." />
-          <ExportPanel
-            target={exportTarget}
-            onTarget={setExportTarget}
-            java={java}
-            className={className}
-            registerLine={coreRegisterLine(output)}
-            whenLine={coreWhenLine(output)}
-            errors={errors}
-            message={message}
-            onCopy={(text, what) => void copy(text, what)}
-            onDownloadJava={() => java && downloadText(`${className}.java`, java)}
-            onCopyJson={() => void copy(serializePattern(output), "JSON")}
-            onDownloadJson={() => downloadText(`${className.replace(/(Rumble|Pattern)$/, "")}.signal.json`, serializePattern(output))}
-            onImport={(event) => void importJson(event)}
-            onSave={save}
-          />
-        </section>
+        <ExportPanel
+          target={exportTarget}
+          onTarget={setExportTarget}
+          java={java}
+          copied={copied}
+          className={className}
+          registerLine={coreRegisterLine(output)}
+          whenLine={coreWhenLine(output)}
+          errors={errors}
+          onCopy={(text, what) => void copy(text, what)}
+          onDownloadJava={() => java && downloadText(`${className}.java`, java)}
+          onCopyJson={() => void copy(serializePattern(output), "JSON")}
+          onDownloadJson={() => downloadText(`${className.replace(/(Rumble|Pattern)$/, "")}.signal.json`, serializePattern(output))}
+          onImport={(event) => void importJson(event)}
+        />
       </main>
+
+      <InfoLine message={message} onKeys={showKeys} />
 
       {/* Phones only: Export is far down the page, so the two main actions stay in reach. */}
       <div className="dock" role="group" aria-label="Quick actions">
         <p className="dock-message" aria-hidden="true">
           {message}
         </p>
-        <button type="button" className="play" disabled={!check.ok} onClick={togglePlay}>
-          {elapsed === null ? "▶ Play" : "■ Stop"}
-        </button>
-        <button type="button" className="primary" disabled={java === null} onClick={() => java && void copy(java, "Java")}>
-          Copy Java
+        {playButton("secondary-play")}
+        <button
+          type="button"
+          className="primary copy-java"
+          data-copied={copied ?? undefined}
+          disabled={java === null}
+          onClick={() => java && void copy(java, "Java")}
+        >
+          {copied === "ok" ? "✓ Copied" : copied === "failed" ? "Copy blocked" : "Copy Java"}
         </button>
       </div>
-    </>
+
+      <KeysDialog dialogRef={keysDialog} />
+    </div>
   );
 }
 
 const SPEED_HINT = "Speed is stretching a step past 10 seconds. Raise Speed or shorten the step.";
-
-function StageTitle({ id, number, title, hint }: { id: string; number: string; title: string; hint: string }) {
-  return (
-    <header className="stage-title">
-      <span className="stage-number" aria-hidden="true">
-        {number}
-      </span>
-      <h2 id={id}>{title}</h2>
-      <p>{hint}</p>
-    </header>
-  );
-}
