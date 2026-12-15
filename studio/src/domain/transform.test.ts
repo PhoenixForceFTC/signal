@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { validatePattern, type Pattern } from "./pattern";
-import { applyAdjustments, duplicateStep, insertStep, linkMotors, motorsLinked, moveStep, removeStep, updateStep } from "./transform";
+import {
+  applyAdjustments,
+  duplicateStep,
+  insertStep,
+  insertSuggested,
+  linkMotors,
+  motorsLinked,
+  moveStep,
+  removeStep,
+  setStepKind,
+  suggestStep,
+  updateStep,
+} from "./transform";
 
 const a = { motor1: 1, motor2: 0.5, durationMs: 100 };
 const b = { motor1: 0, motor2: 0, durationMs: 75 };
@@ -59,5 +71,71 @@ describe("motor linking and duplicating", () => {
   });
   it("links at the stronger power", () => {
     expect(linkMotors(pattern).steps[0]).toEqual({ motor1: 1, motor2: 1, durationMs: 100 });
+  });
+});
+
+describe("suggested new steps", () => {
+  const taps: Pattern = {
+    version: 1,
+    name: "Taps",
+    description: "",
+    steps: [
+      { motor1: 0.6, motor2: 0.4, durationMs: 80 },
+      { motor1: 0, motor2: 0, durationMs: 90 },
+      { motor1: 0.9, motor2: 0.9, durationMs: 60 },
+    ],
+  };
+
+  it("copies the nearest pulse before the insertion point", () => {
+    expect(suggestStep(taps, 3, "pulse")).toEqual({ motor1: 0.9, motor2: 0.9, durationMs: 60 });
+    expect(suggestStep(taps, 2, "pulse")).toEqual({ motor1: 0.6, motor2: 0.4, durationMs: 80 });
+  });
+
+  it("looks forward when nothing comes before", () => {
+    expect(suggestStep(taps, 0, "pulse")).toEqual({ motor1: 0.6, motor2: 0.4, durationMs: 80 });
+    expect(suggestStep(taps, 0, "pause")).toEqual({ motor1: 0, motor2: 0, durationMs: 90 });
+  });
+
+  it("falls back to a 150 ms pulse or a 100 ms pause", () => {
+    const one: Pattern = { ...taps, steps: [{ motor1: 1, motor2: 1, durationMs: 200 }] };
+    expect(suggestStep(one, 1, "pause")).toEqual({ motor1: 0, motor2: 0, durationMs: 100 });
+    const silent: Pattern = { ...taps, steps: [{ motor1: 0, motor2: 0, durationMs: 200 }] };
+    expect(suggestStep(silent, 0, "pulse")).toEqual({ motor1: 1, motor2: 1, durationMs: 150 });
+  });
+
+  it("inserts the suggestion as a new step, leaving the rest alone", () => {
+    const next = insertSuggested(taps, 1, "pause");
+    expect(next.steps).toHaveLength(4);
+    expect(next.steps[1]).toEqual({ motor1: 0, motor2: 0, durationMs: 90 });
+    expect(next.steps[2]).toBe(taps.steps[1]);
+    expect(validatePattern(next).ok).toBe(true);
+  });
+
+  it("returns a copy, never a shared step", () => {
+    expect(suggestStep(taps, 1, "pulse")).not.toBe(taps.steps[0]);
+  });
+});
+
+describe("setStepKind", () => {
+  const pattern: Pattern = {
+    version: 1,
+    name: "Mixed",
+    description: "",
+    steps: [
+      { motor1: 0.7, motor2: 0.7, durationMs: 120 },
+      { motor1: 0, motor2: 0, durationMs: 60 },
+    ],
+  };
+
+  it("makes a pulse a pause and keeps its length", () => {
+    expect(setStepKind(pattern, 0, "pause").steps[0]).toEqual({ motor1: 0, motor2: 0, durationMs: 120 });
+  });
+
+  it("gives a pause the strength of the nearest pulse", () => {
+    expect(setStepKind(pattern, 1, "pulse").steps[1]).toEqual({ motor1: 0.7, motor2: 0.7, durationMs: 60 });
+  });
+
+  it("does nothing when the step is already that kind", () => {
+    expect(setStepKind(pattern, 0, "pulse")).toBe(pattern);
   });
 });

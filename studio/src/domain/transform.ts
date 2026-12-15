@@ -1,4 +1,5 @@
 import type { Pattern, Step } from "./pattern";
+import type { StepKind } from "./timeline";
 
 export interface Adjustments {
   /** Multiplies every motor power. 0.1 to 1, so it can never clip. */
@@ -76,4 +77,47 @@ export function linkMotors(pattern: Pattern): Pattern {
       return { ...step, motor1: power, motor2: power };
     }),
   };
+}
+
+/** What a new pulse or pause is when nothing nearby suggests otherwise. */
+const FALLBACK: Record<StepKind, Step> = {
+  pulse: { motor1: 1, motor2: 1, durationMs: 150 },
+  pause: { motor1: 0, motor2: 0, durationMs: 100 },
+};
+
+const isPause = (step: Step) => step.motor1 === 0 && step.motor2 === 0;
+
+/**
+ * A sensible new step to insert at `index`: a copy of the nearest step of the same kind,
+ * looking back first, then forward. Piano rolls do the same with the last note's length,
+ * so a new tap in a run of 80 ms taps is already 80 ms.
+ */
+export function suggestStep(pattern: Pattern, index: number, kind: StepKind): Step {
+  const matches = (step: Step) => (kind === "pause" ? isPause(step) : !isPause(step));
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const step = pattern.steps[i];
+    if (step && matches(step)) return { ...step };
+  }
+  for (let i = index; i < pattern.steps.length; i += 1) {
+    const step = pattern.steps[i];
+    if (step && matches(step)) return { ...step };
+  }
+  return { ...FALLBACK[kind] };
+}
+
+/** Inserts a suggested pulse or pause at `index`, so it becomes step `index`. */
+export function insertSuggested(pattern: Pattern, index: number, kind: StepKind): Pattern {
+  return insertStep(pattern, index, suggestStep(pattern, index, kind));
+}
+
+/**
+ * Turns a step into a pulse or a pause, keeping its duration. A pause that becomes a pulse
+ * takes its strength from the nearest pulse, so the change sounds like the rest of the pattern.
+ */
+export function setStepKind(pattern: Pattern, index: number, kind: StepKind): Pattern {
+  const step = pattern.steps[index];
+  if (!step || (kind === "pause") === isPause(step)) return pattern;
+  if (kind === "pause") return updateStep(pattern, index, { motor1: 0, motor2: 0 });
+  const { motor1, motor2 } = suggestStep({ ...pattern, steps: pattern.steps.toSpliced(index, 1) }, index, "pulse");
+  return updateStep(pattern, index, { motor1, motor2 });
 }

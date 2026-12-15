@@ -24,6 +24,8 @@ The pattern specification in `/spec` is the contract between Studio and Core. Sh
 | `App.tsx` | Holds the state and connects the two |
 | `storage.ts` | Saved patterns in local storage |
 | `preview/` | Optional preview on a controller, phone, speakers or screen. See [preview.md](preview.md) |
+| `spatial/` | Optional spatial view: a simulated controller showing each motor over time, in 3D (lazy-loaded) or 2D. See [spatial-view.md](spatial-view.md) |
+| `learn/` | SIGNAL Learn, the optional guided first pattern: lesson rules in `lessons.ts`, the coach (lazy-loaded) in `Coach.tsx`. See [learn.md](learn.md) |
 
 Inside `domain/`:
 

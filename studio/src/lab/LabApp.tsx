@@ -1,9 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Tag, Wordmark } from "../components/Brand";
 import { VOCABULARY } from "../domain/vocabulary";
 import { createBrowserEngine, readCapabilities, subscribeToHardware } from "../preview/browser";
 import type { Target } from "../preview/types";
 import { planTrials, type PlannedTrial } from "./plan";
 import { newSeed } from "./random";
+import { Chapter } from "./Layout";
 import { Results } from "./Results";
 import {
   checkIdentity,
@@ -164,25 +166,26 @@ export function LabApp() {
 
   return (
     <>
-      <header className="masthead">
-        <p className="wordmark">
-          SIGNAL <span>Lab</span>
-        </p>
-        <p className="tagline">Research and diagnostics. Internal tool.</p>
-        <p className="lab">
-          <a href="./index.html">Back to Studio</a>
+      <header className="masthead lab-masthead">
+        <Wordmark product="Lab" />
+        <Tag>Experimental</Tag>
+        <p className="tagline">Research and diagnostics for tactile patterns. Not needed to make one.</p>
+        <p className="lab-back">
+          <a href="./index.html">← Back to Studio</a>
         </p>
       </header>
 
       <main className="lab">
-        <aside className="lab-notice">
+        <aside className="lab-notice" aria-label="Before you test">
           <p>
-            <b>Before testing anyone:</b> get your mentor's approval and each participant's informed consent (and a
+            <span className="legend legend-ink">Before testing anyone</span>
+            Get your mentor's approval and each participant's informed consent (and a
             parent or guardian's for minors). Use anonymous codes such as P07, never names. Data stays in this browser
             until you export it. See <code>docs/research/driver-experiment-protocol.md</code>.
           </p>
           <p>
-            <b>About the times:</b> they run from software dispatch (Lab asking the browser to play) to the response. They
+            <span className="legend legend-ink">About the times</span>
+            They run from software dispatch (Lab asking the browser to play) to the response. They
             include unknown delays in the browser, the connection and the motor, and do not measure when vibration
             physically began. Compare them only within the same setup.
           </p>
@@ -204,12 +207,18 @@ export function LabApp() {
         )}
 
         {finished && (
-          <section className="lab-finish">
-            <h2>{finished.aborted ? "Session stopped" : "Session complete"}</h2>
-            <p className="note">
-              {finished.session.trials.filter((t) => t.status !== "aborted").length} of {finished.session.trials.length}{" "}
-              trials run. {finished.aborted && "Trials not run are saved as aborted and are never analysed."}
-            </p>
+          <Chapter
+            id="finish-title"
+            number="01"
+            title={finished.aborted ? "Session stopped" : "Session complete"}
+            source={finished.session.dataSource}
+            note={
+              <>
+                {finished.session.trials.filter((t) => t.status !== "aborted").length} of {finished.session.trials.length} trials run.{" "}
+                {finished.aborted && "Trials not run are saved as aborted and are never analysed."}
+              </>
+            }
+          >
             <label className="lab-field">
               Participant comments (optional, no names or personal details)
               <textarea
@@ -227,12 +236,16 @@ export function LabApp() {
                 Discard
               </button>
             </div>
-          </section>
+          </Chapter>
         )}
 
         {tab === "test" && !finished && (
-          <section className="lab-setup" aria-labelledby="setup-title">
-            <h2 id="setup-title">New session</h2>
+          <Chapter
+            id="setup-title"
+            number="01"
+            title="New session"
+            note="One participant, one test, one condition. Lab plays the patterns in a seeded random order and records every answer."
+          >
 
             <fieldset>
               <legend>Test</legend>
@@ -332,10 +345,10 @@ export function LabApp() {
                 ))}
               </ul>
             )}
-            <button type="button" className="primary" disabled={problems.length > 0} onClick={start}>
+            <button type="button" className="primary lab-start" disabled={problems.length > 0} onClick={start}>
               Start session
             </button>
-          </section>
+          </Chapter>
         )}
 
         {tab === "results" && !finished && <Results sessions={sessions} knownIds={KNOWN_IDS} onChange={persist} />}

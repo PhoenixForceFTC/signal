@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, type CSSProperties } from "react";
 import { vocabularyEntry } from "../domain/vocabulary";
 import { downloadText } from "../files";
 import {
@@ -12,7 +12,9 @@ import {
   type Stats,
 } from "./analytics";
 import { analyzeDriverStudy, driverTemplateCsv, METRICS, parseDriverCsv, type DriverStudySummary } from "./driverStudy";
+import { PairChart } from "./Charts";
 import { sessionsFromJson, sessionsToCsv, sessionsToJson } from "./exports";
+import { Chapter, Provenance } from "./Layout";
 import type { DataSource, Session } from "./session";
 import { syntheticDriverCsv, syntheticSessions } from "./synthetic";
 
@@ -93,11 +95,21 @@ export function Results({ sessions, knownIds, onChange }: Props) {
     );
   }
 
-  return (
-    <section className="lab-results" aria-labelledby="results-title">
-      <h2 id="results-title">Results and data</h2>
+  const conditions = [...new Set(shown.map((s) => s.condition))].sort();
+  const comparisons = (["recognition", "reaction"] as const)
+    .map((kind) => ({ kind, rows: compareConditions(shown, kind, conditionA, conditionB, knownIds) }))
+    .filter(({ rows }) => rows.length > 0);
 
-      <div className="button-row">
+  return (
+    <div className="lab-results">
+      <Chapter
+        id="sessions-title"
+        number="01"
+        title="Sessions"
+        source={source}
+        note="Measured and synthetic data are never mixed: pick one. Exports carry the same label."
+      >
+      <div className="button-row lab-toolbar">
         <div className="segmented" role="group" aria-label="Data source">
           <button type="button" aria-pressed={source === "measured"} onClick={() => { setSource("measured"); setSelected(null); }}>
             Measured ({bySource(sessions).measured.length})
@@ -125,7 +137,7 @@ export function Results({ sessions, knownIds, onChange }: Props) {
 
       {source === "synthetic" && (
         <p className="lab-synthetic" role="note">
-          SYNTHETIC DATA. Made up to try the analysis screens, with no difference built in between conditions. Never
+          <b>Synthetic data.</b> Made up to try the analysis screens, with no difference built in between conditions. Never
           report it as a result.{" "}
           {shown.length === 0 ? (
             <button type="button" className="link" onClick={() => onChange([...sessions, ...syntheticSessions(knownIds.slice(0, 4))], "Added synthetic demonstration sessions.")}>
@@ -140,7 +152,9 @@ export function Results({ sessions, knownIds, onChange }: Props) {
       )}
 
       {shown.length === 0 ? (
-        <p className="note">No {source} sessions yet.</p>
+        <p className="lab-empty">
+          {source === "measured" ? "No measured sessions yet. Run a test, or import sessions JSON." : "No synthetic sessions."}
+        </p>
       ) : (
         <table className="lab-table">
           <thead>
@@ -150,8 +164,8 @@ export function Results({ sessions, knownIds, onChange }: Props) {
               <th>Participant</th>
               <th>Condition</th>
               <th>Controller</th>
-              <th>Result</th>
-              <th>Data problems</th>
+              <th className="numeric">Result</th>
+              <th className="numeric">Data problems</th>
             </tr>
           </thead>
           <tbody>
@@ -166,12 +180,14 @@ export function Results({ sessions, knownIds, onChange }: Props) {
                 <td>{s.participantId}</td>
                 <td>{s.condition}</td>
                 <td>{s.controllerModel}</td>
-                <td className="mono">
+                <td className="numeric">
                   {s.kind === "recognition"
                     ? `${pct(summarizeRecognition(s, knownIds).accuracy)} correct`
                     : `median ${ms(summarizeReaction(s, knownIds).times.median)}`}
                 </td>
-                <td className="mono">{findTrialProblems(s, knownIds).length}</td>
+                <td className="numeric" data-problems={findTrialProblems(s, knownIds).length > 0 || undefined}>
+                  {findTrialProblems(s, knownIds).length}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -179,60 +195,79 @@ export function Results({ sessions, knownIds, onChange }: Props) {
       )}
 
       {session && <SessionDetail session={session} knownIds={knownIds} onDelete={() => remove(session)} />}
+      </Chapter>
 
       {shown.length > 0 && (
-        <section className="lab-section">
-          <h3>Within-participant comparison</h3>
-          <p className="note">
-            Median response time per participant in two conditions (correct answers only for recognition). Each participant
-            is compared with themselves. Descriptive only.
-          </p>
+        <Chapter
+          id="compare-title"
+          number="02"
+          title="Compare conditions"
+          source={source}
+          note="Median response time per participant in two conditions, correct answers only for recognition. Each participant is compared with themselves. Descriptive only."
+        >
           <div className="button-row">
             <label className="lab-inline">
-              From <input value={conditionA} onChange={(event) => setConditionA(event.target.value)} size={8} />
+              From <input value={conditionA} list="lab-conditions" onChange={(event) => setConditionA(event.target.value)} size={8} />
             </label>
             <label className="lab-inline">
-              to <input value={conditionB} onChange={(event) => setConditionB(event.target.value)} size={8} />
+              to <input value={conditionB} list="lab-conditions" onChange={(event) => setConditionB(event.target.value)} size={8} />
             </label>
+            <datalist id="lab-conditions">
+              {conditions.map((condition) => (
+                <option key={condition} value={condition} />
+              ))}
+            </datalist>
           </div>
-          {(["recognition", "reaction"] as const).map((kind) => {
-            const rows = compareConditions(shown, kind, conditionA, conditionB, knownIds);
-            if (rows.length === 0) return null;
-            return (
-              <table key={kind} className="lab-table">
-                <caption>{kind}</caption>
+          {comparisons.length === 0 && (
+            <p className="lab-empty">
+              No participant has sessions in both “{conditionA}” and “{conditionB}”. Conditions here: {conditions.join(", ") || "none"}.
+            </p>
+          )}
+          {comparisons.map(({ kind, rows }) => (
+            <div key={kind} className="lab-figure-pair">
+              <PairChart
+                title={kind === "recognition" ? "Recognition: median time, correct answers" : "Reaction: median time from dispatch"}
+                rows={rows.map((row) => ({ label: row.participantId, a: row.before, b: row.after }))}
+                aLabel={conditionA}
+                bLabel={conditionB}
+                format={(value) => `${Math.round(value)}`}
+                formatDifference={(difference) => `${difference > 0 ? "+" : ""}${Math.round(difference)} ms`}
+              />
+              <table className="lab-table">
+                <caption>{kind}, in milliseconds</caption>
                 <thead>
                   <tr>
                     <th>Participant</th>
-                    <th>{conditionA}</th>
-                    <th>{conditionB}</th>
-                    <th>Difference</th>
-                    <th>Change</th>
+                    <th className="numeric">{conditionA}</th>
+                    <th className="numeric">{conditionB}</th>
+                    <th className="numeric">Difference</th>
+                    <th className="numeric">Change</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.participantId}>
                       <td>{row.participantId}</td>
-                      <td className="mono">{ms(row.before)}</td>
-                      <td className="mono">{ms(row.after)}</td>
-                      <td className="mono">{ms(row.difference)}</td>
-                      <td className="mono">{row.percent === null ? "–" : `${row.percent.toFixed(1)}%`}</td>
+                      <td className="numeric">{ms(row.before)}</td>
+                      <td className="numeric">{ms(row.after)}</td>
+                      <td className="numeric">{ms(row.difference)}</td>
+                      <td className="numeric">{row.percent === null ? "–" : `${row.percent.toFixed(1)}%`}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            );
-          })}
-        </section>
+            </div>
+          ))}
+        </Chapter>
       )}
 
-      <section className="lab-section">
-        <h3>Driver experiment</h3>
-        <p className="note">
-          Load the run log recorded during the A/B driver experiment (one row per run). Primary outcome: miss rate. Each
-          driver is compared with themselves; results are descriptive and exploratory.
-        </p>
+      <Chapter
+        id="driver-title"
+        number={shown.length > 0 ? "03" : "02"}
+        title="Driver experiment"
+        source={driver?.summary?.dataSource ?? null}
+        note="The run log from the A/B driver experiment, one row per run. Primary outcome: miss rate. Each driver is compared with themselves; results are descriptive and exploratory."
+      >
         <div className="button-row">
           <label className="button">
             Load driver study CSV
@@ -246,17 +281,18 @@ export function Results({ sessions, knownIds, onChange }: Props) {
           </button>
         </div>
         {driver && <DriverResults {...driver} />}
-      </section>
-    </section>
+      </Chapter>
+    </div>
   );
 }
 
 function SessionDetail({ session, knownIds, onDelete }: { session: Session; knownIds: readonly string[]; onDelete: () => void }) {
   const problems = findTrialProblems(session, knownIds);
   return (
-    <section className="lab-section" aria-label={`Session ${session.sessionId}`}>
-      <h3>
+    <section className="lab-detail" aria-label={`Session ${session.sessionId}`}>
+      <h3 className="lab-detail-title">
         {session.sessionId} · {session.participantId} · {session.condition}
+        <Provenance source={session.dataSource} compact />
       </h3>
       <p className="note">
         {session.kind} · {session.controllerModel} · {session.output} · seed {session.seed} · {session.startedAt}
@@ -316,10 +352,24 @@ function StatsLine({ label, stats }: { label: string; stats: Stats }) {
   );
 }
 
+/**
+ * The confusion matrix as a heat map: each cell is shaded by its share of the row (what was
+ * presented), so confusions stand out wherever they are, not only the correct diagonal.
+ */
 function Matrix({ matrix }: { matrix: ConfusionMatrix }) {
+  const shade = (row: number, column: number) => {
+    const counts = matrix.counts[row] ?? [];
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    return total === 0 ? 0 : (counts[column] ?? 0) / total;
+  };
   return (
     <table className="lab-table lab-matrix">
-      <caption>Confusion matrix: rows are what was presented, columns what was answered</caption>
+      <caption>
+        Confusion matrix: rows are what was presented, columns what was answered.{" "}
+        <span className="lab-matrix-key" aria-hidden="true">
+          Share of the row <i style={{ opacity: 0.1 }} /> <i style={{ opacity: 0.45 }} /> <i style={{ opacity: 0.85 }} />
+        </span>
+      </caption>
       <thead>
         <tr>
           <th />
@@ -334,11 +384,20 @@ function Matrix({ matrix }: { matrix: ConfusionMatrix }) {
         {matrix.presented.map((id, row) => (
           <tr key={id}>
             <th scope="row">{meaning(id)}</th>
-            {matrix.responses.map((answer, column) => (
-              <td key={answer} className={answer === id ? "lab-diagonal mono" : "mono"}>
-                {matrix.counts[row]?.[column] ?? 0}
-              </td>
-            ))}
+            {matrix.responses.map((answer, column) => {
+              const share = shade(row, column);
+              return (
+                <td
+                  key={answer}
+                  className="numeric"
+                  data-correct={answer === id || undefined}
+                  data-dark={share > 0.5 || undefined}
+                  style={{ "--share": share.toFixed(3) } as CSSProperties}
+                >
+                  {matrix.counts[row]?.[column] ?? 0}
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>
@@ -361,7 +420,7 @@ function Distribution({ bins }: { bins: readonly Bin[] }) {
             <td>
               <span className="lab-bar" style={{ width: `${(bin.count / most) * 100}%` }} />
             </td>
-            <td className="mono">{bin.count}</td>
+            <td className="numeric">{bin.count}</td>
           </tr>
         ))}
       </tbody>
@@ -371,11 +430,11 @@ function Distribution({ bins }: { bins: readonly Bin[] }) {
 
 function DriverResults({ summary, problems, name }: { summary: DriverStudySummary | null; problems: readonly string[]; name: string }) {
   return (
-    <div>
+    <div className="lab-driver">
       <p className="note">From {name}.</p>
       {summary?.dataSource === "synthetic" && (
         <p className="lab-synthetic" role="note">
-          SYNTHETIC DATA. No difference between conditions is built in. Never report it as a result.
+          <b>Synthetic data.</b> No difference between conditions is built in. Never report it as a result.
         </p>
       )}
       {problems.length > 0 && (
@@ -393,6 +452,14 @@ function DriverResults({ summary, problems, name }: { summary: DriverStudySummar
             Preference: A {summary.preferences.A}, B {summary.preferences.B}, none {summary.preferences.none}, not asked{" "}
             {summary.preferences["not asked"]}.
           </p>
+          <PairChart
+            title="Miss rate per driver, test runs (primary outcome)"
+            rows={summary.participants.map((p) => ({ label: p.participantId, a: p.a.missRate, b: p.b.missRate }))}
+            aLabel="A"
+            bLabel="B"
+            format={(value) => `${Math.round(value * 100)}%`}
+            formatDifference={(difference) => `${difference > 0 ? "+" : ""}${Math.round(difference * 100)} pts`}
+          />
           <table className="lab-table">
             <caption>Each participant, test runs only (B − A)</caption>
             <thead>
@@ -400,7 +467,7 @@ function DriverResults({ summary, problems, name }: { summary: DriverStudySummar
                 <th>Participant</th>
                 <th>Order</th>
                 {METRICS.map((metric) => (
-                  <th key={metric.id}>
+                  <th key={metric.id} className="numeric">
                     {metric.label}
                     {metric.primary && " (primary)"}
                   </th>
@@ -413,7 +480,7 @@ function DriverResults({ summary, problems, name }: { summary: DriverStudySummar
                   <td>{p.participantId}</td>
                   <td>{p.order}</td>
                   {METRICS.map((metric) => (
-                    <td key={metric.id} className="mono">
+                    <td key={metric.id} className="numeric">
                       {num(p.a[metric.id])} → {num(p.b[metric.id])}
                     </td>
                   ))}
@@ -426,24 +493,24 @@ function DriverResults({ summary, problems, name }: { summary: DriverStudySummar
             <thead>
               <tr>
                 <th>Measure</th>
-                <th>Pairs</th>
-                <th>Mean difference</th>
-                <th>Median difference</th>
-                <th>Better with B / A / same</th>
-                <th>Mean difference, AB / BA</th>
+                <th className="numeric">Pairs</th>
+                <th className="numeric">Mean difference</th>
+                <th className="numeric">Median difference</th>
+                <th className="numeric">Better with B / A / same</th>
+                <th className="numeric">Mean difference, AB / BA</th>
               </tr>
             </thead>
             <tbody>
               {summary.metrics.map((metric) => (
                 <tr key={metric.metric}>
                   <td>{METRICS.find((m) => m.id === metric.metric)?.label}</td>
-                  <td className="mono">{metric.paired}</td>
-                  <td className="mono">{num(metric.differences.mean, 3)}</td>
-                  <td className="mono">{num(metric.differences.median, 3)}</td>
-                  <td className="mono">
+                  <td className="numeric">{metric.paired}</td>
+                  <td className="numeric">{num(metric.differences.mean, 3)}</td>
+                  <td className="numeric">{num(metric.differences.median, 3)}</td>
+                  <td className="numeric">
                     {metric.betterWithB} / {metric.betterWithA} / {metric.same}
                   </td>
-                  <td className="mono">
+                  <td className="numeric">
                     {num(metric.meanDifferenceByOrder.AB, 3)} / {num(metric.meanDifferenceByOrder.BA, 3)}
                   </td>
                 </tr>

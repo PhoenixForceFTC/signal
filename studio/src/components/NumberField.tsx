@@ -12,6 +12,8 @@ interface Props {
   /** One line for the info bar when the field is pointed at or focused. */
   hint?: string;
   id?: string;
+  /** How far the − and + buttons move the value. */
+  step?: number;
   onCommit: (value: number) => void;
 }
 
@@ -21,7 +23,7 @@ interface Props {
  * When it has to limit or ignore what was typed, it says so under the field and gives a
  * small shake, so a changed value never looks like a typo the user did not notice.
  */
-export function NumberField({ label, value, min, max, unit, hint, id, onCommit }: Props) {
+export function NumberField({ label, value, min, max, unit, hint, id, step = 1, onCommit }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const [note, setNote] = useState<{ n: number; text: string } | null>(null);
 
@@ -51,10 +53,23 @@ export function NumberField({ label, value, min, max, unit, hint, id, onCommit }
     setDraft(null);
   }
 
+  /** The − and + buttons: to the next multiple of `step`, so 83 goes to 90, then 100. */
+  function nudge(direction: 1 | -1) {
+    const base = direction > 0 ? Math.floor(value / step) * step + step : Math.ceil(value / step) * step - step;
+    const next = Math.min(max, Math.max(min, base));
+    setDraft(null);
+    if (next !== value) onCommit(next);
+    else warn(direction > 0 ? `${withUnit(max)} is the most.` : `${withUnit(min)} is the least.`);
+  }
+
   return (
     <label className="number-field" data-hint={hint}>
       <span className="field-label">{label}</span>
       <span className="number-input" data-nudge={note ? (note.n % 2 === 0 ? "a" : "b") : undefined}>
+        {/* Pointer shortcuts only: the field itself takes ↑ ↓ and typing. */}
+        <button type="button" className="stepper" tabIndex={-1} aria-label={`${label} down ${step}`} onClick={() => nudge(-1)}>
+          −
+        </button>
         <input
           id={id}
           type="number"
@@ -70,6 +85,9 @@ export function NumberField({ label, value, min, max, unit, hint, id, onCommit }
           }}
         />
         <span className="unit">{unit}</span>
+        <button type="button" className="stepper" tabIndex={-1} aria-label={`${label} up ${step}`} onClick={() => nudge(1)}>
+          +
+        </button>
       </span>
       <span className="field-note" role="status">
         {note?.text}

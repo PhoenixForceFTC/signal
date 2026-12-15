@@ -1,6 +1,9 @@
-import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useReducer, useRef, useState, type ChangeEvent } from "react";
 import { ExportPanel, type ExportTarget } from "./components/ExportPanel";
-import { BitTag, SignalGlyph } from "./components/Glyphs";
+import { Wordmark } from "./components/Brand";
+import { BitTag } from "./components/Glyphs";
+import { HardwareDialog } from "./components/HardwareDialog";
+import { HelpMenu } from "./components/HelpMenu";
 import { InfoLine } from "./components/InfoLine";
 import { KeysDialog } from "./components/KeysDialog";
 import { Library } from "./components/Library";
@@ -9,6 +12,16 @@ import { Slider } from "./components/Slider";
 import { FIRST_STEP_FIELD, StepControls } from "./components/StepControls";
 import { Timeline } from "./components/Timeline";
 import { TitleBlock } from "./components/TitleBlock";
+import { SpatialView } from "./spatial/SpatialView";
+import {
+  editActions,
+  learnReducer,
+  loadLearnProgress,
+  NOT_RUNNING,
+  saveLearnProgress,
+  visibleLesson,
+  type LearnAction,
+} from "./learn/lessons";
 import { changedSteps, describeChange } from "./domain/changes";
 import { createHistory, discardMerge, record, redo, undo, type History } from "./domain/history";
 import { coreRegisterLine, coreWhenLine, javaClassName, toCoreJava, toJava } from "./domain/java";
@@ -48,13 +61,6 @@ const SNAP_CHOICES = [
   { ms: 100, label: "100 ms" },
 ];
 
-const SOURCE_TEXT: Record<Source["kind"], string> = {
-  preset: "Preset",
-  saved: "Saved",
-  new: "New",
-  file: "File",
-};
-
 const browserStorage = () => window.localStorage;
 const firstPattern = PRESETS[1] as Pattern;
 const ADVANCED_KEY = "signal.studio.advanced";
@@ -72,6 +78,8 @@ export interface Cue {
   readonly n: number;
   readonly kind: "edit" | "load";
   readonly steps: readonly number[];
+  /** The pattern before the change, so the timeline can slide steps from where they were. */
+  readonly from: Pattern | null;
 }
 
 /** What changed between two editing states, as a cue. */
@@ -80,16 +88,34 @@ function cueFor(before: Doc, after: Doc, n: number): Cue {
     after.source.pattern !== before.source.pattern ||
     (after.pattern === after.source.pattern && before.pattern !== after.pattern);
   return loaded
-    ? { n, kind: "load", steps: [] }
-    : { n, kind: "edit", steps: changedSteps(before.pattern.steps, after.pattern.steps) };
+    ? { n, kind: "load", steps: [], from: before.pattern }
+    : { n, kind: "edit", steps: changedSteps(before.pattern.steps, after.pattern.steps), from: before.pattern };
 }
 
-/** Whether Advanced was left open last time. A preference only, so failures are ignored. */
-function loadAdvanced(): boolean {
+const SPATIAL_KEY = "signal.studio.spatial";
+
+// SIGNAL Learn's coach is only downloaded when someone starts Learn.
+const Coach = lazy(() => import("./learn/Coach"));
+
+/** True if a pattern state holds work of the user's own, rather than an untouched preset. */
+function isOwnWork(doc: Doc): boolean {
+  return doc.source.kind !== "preset" || doc.pattern !== doc.source.pattern || doc.adjustments !== NO_ADJUSTMENTS;
+}
+
+/** Whether a panel was left open last time. A preference only, so failures are ignored. */
+function loadFlag(key: string): boolean {
   try {
-    return window.localStorage.getItem(ADVANCED_KEY) === "1";
+    return window.localStorage.getItem(key) === "1";
   } catch {
     return false;
+  }
+}
+
+function saveFlag(key: string, on: boolean) {
+  try {
+    window.localStorage.setItem(key, on ? "1" : "0");
+  } catch {
+    // Only a preference: if the browser refuses, it is simply not remembered.
   }
 }
 
@@ -103,10 +129,25 @@ export function App() {
   const [snapMs, setSnapMs] = useState(10);
   const [exportTarget, setExportTarget] = useState<ExportTarget>("sdk");
   const [message, setMessage] = useState(library.problem ?? "");
-  const [cue, setCue] = useState<Cue>({ n: 0, kind: "load", steps: [] });
+  const [cue, setCue] = useState<Cue>({ n: 0, kind: "load", steps: [], from: null });
+  // Where an Add button would put a new step, while it is pointed at.
+  const [insertPreview, setInsertPreview] = useState<number | null>(null);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
-  const [advanced, setAdvanced] = useState(loadAdvanced);
+  const [advanced, setAdvanced] = useState(() => loadFlag(ADVANCED_KEY));
+  // The optional spatial view. Off by default; nothing of it loads until it is opened.
+  const [spatial, setSpatial] = useState(() => loadFlag(SPATIAL_KEY));
+  // SIGNAL Learn: the lesson state, what was in the editor when it started (so leaving can put
+  // it back), and whether it has been finished before (kept in this browser only).
+  // A link to Studio ending #learn (as the landing page will use) opens Learn straight away.
+  const [learn, learnDispatch] = useReducer(learnReducer, NOT_RUNNING, (none) =>
+    typeof window !== "undefined" && window.location.hash === "#learn" ? learnReducer(none, { type: "start" }) : none,
+  );
+  const [learnFrom, setLearnFrom] = useState<Doc | null>(null);
+  const [learnProgress, setLearnProgress] = useState(() => loadLearnProgress(() => window.localStorage));
+  // A drag counts for Learn when it ends, not on its first pixel.
+  const learnPending = useRef(new Set<LearnAction>());
   const keysDialog = useRef<HTMLDialogElement>(null);
+  const hardwareDialog = useRef<HTMLDialogElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
   const preview = usePreview();
 
@@ -149,6 +190,10 @@ export function App() {
 
   function commit(next: Doc, mergeKey?: string) {
     preview.stop();
+    for (const action of editActions(history.present.pattern.steps, next.pattern.steps)) {
+      if (mergeKey?.startsWith("drag-")) learnPending.current.add(action);
+      else learnDispatch({ type: "did", action });
+    }
     if (!mergeKey?.startsWith("drag-")) setCue((cue) => cueFor(history.present, next, cue.n + 1));
     setHistory((current) => record(current, next, mergeKey ?? null));
   }
@@ -199,11 +244,67 @@ export function App() {
   /** A drag cancelled with Escape: put the pattern back and leave no undo step behind. */
   function cancelDrag(mergeKey: string) {
     preview.stop();
+    learnPending.current.clear();
     setHistory((current) => discardMerge(current, mergeKey));
     setMessage("Drag cancelled.");
   }
   // Playback only ever starts here, from a click or a key press, never from an edit.
-  const togglePlay = () => (elapsed === null ? check.ok && preview.play(output) : preview.stop());
+  const togglePlay = () => {
+    if (elapsed !== null) preview.stop();
+    else if (check.ok) {
+      preview.play(output);
+      learnDispatch({ type: "did", action: "started-playback" });
+    }
+  };
+
+  // Learn: a finished drag counts once the pointer is released.
+  useEffect(() => {
+    if (learn.lesson === null) return;
+    const flush = () => {
+      for (const action of learnPending.current) learnDispatch({ type: "did", action });
+      learnPending.current.clear();
+    };
+    window.addEventListener("pointerup", flush);
+    return () => window.removeEventListener("pointerup", flush);
+  }, [learn.lesson]);
+
+  // Reaching the end of Learn is remembered, so the invitation does not come back.
+  useEffect(() => {
+    if (learn.lesson === "done") saveLearnProgress(() => window.localStorage, { completed: true, invited: true });
+  }, [learn.lesson]);
+
+  function startLearn() {
+    const progress = { ...learnProgress, invited: true };
+    setLearnProgress(progress);
+    saveLearnProgress(() => window.localStorage, progress);
+    if (learn.lesson === null) setLearnFrom(history.present);
+    learnPending.current.clear();
+    learnDispatch({ type: "start" });
+  }
+
+  /** Leaves Learn. The pattern made during it stays unless the learner asks for theirs back. */
+  function leaveLearn(restore: boolean) {
+    if (restore && learnFrom) {
+      commit(learnFrom);
+      setSelected(0);
+      setMessage("Put back what you had before Learn. Undo brings the Learn pattern back.");
+    } else if (learn.lesson === "done" || learn.lesson === null) {
+      setMessage("");
+    } else if (learnFrom && history.present !== learnFrom) {
+      setMessage("Left Learn. Undo steps back through it to what you had.");
+    }
+    if (learn.lesson === "done") {
+      setLearnProgress({ completed: true, invited: true });
+    }
+    setLearnFrom(null);
+    learnDispatch({ type: "exit" });
+  }
+
+  function dismissInvite() {
+    const progress = { ...learnProgress, invited: true };
+    setLearnProgress(progress);
+    saveLearnProgress(() => window.localStorage, progress);
+  }
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
@@ -231,19 +332,19 @@ export function App() {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
+  function showHardware() {
+    const dialog = hardwareDialog.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }
+
   function showKeys() {
     const dialog = keysDialog.current;
     if (dialog && !dialog.open) dialog.showModal();
   }
 
   function toggleAdvanced() {
-    const next = !advanced;
-    setAdvanced(next);
-    try {
-      window.localStorage.setItem(ADVANCED_KEY, next ? "1" : "0");
-    } catch {
-      // Only a preference: if the browser refuses, it is simply not remembered.
-    }
+    setAdvanced(!advanced);
+    saveFlag(ADVANCED_KEY, !advanced);
   }
 
   /** A new pattern starts with its name selected, ready to type over. */
@@ -301,19 +402,26 @@ export function App() {
     open(result.pattern, "file", `Imported "${result.pattern.name}".`);
   }
 
-  async function copy(text: string, what: string) {
+  /** Copies text and says so. Resolves to whether it worked, for buttons that confirm in place. */
+  async function copy(text: string, what: string): Promise<boolean> {
     const java = what === "Java";
     try {
       await navigator.clipboard.writeText(text);
       setMessage(`${what} copied.`);
       if (java) setCopied("ok");
+      if (java && exportTarget === "sdk") learnDispatch({ type: "did", action: "exported" });
+      return true;
     } catch {
       setMessage("The browser blocked copying. Use Download instead.");
       if (java) setCopied("failed");
+      return false;
     }
   }
 
   const playing = elapsed !== null;
+  const learnLesson = visibleLesson(learn, playing);
+  // A quiet first-visit invitation, never a gate: not for anyone who already has saved patterns.
+  const showInvite = !learnProgress.invited && !learnProgress.completed && learn.lesson === null && library.patterns.length === 0;
   const outputLabel = OUTPUT_INFO[preview.target.output].label;
   const chosenUnusable = preview.choice !== "auto" && preview.target.output !== preview.choice;
   const lamp = playing ? "live" : chosenUnusable ? "off" : "ready";
@@ -334,10 +442,7 @@ export function App() {
   return (
     <div className="app">
       <header className="masthead">
-        <p className="wordmark">
-          <SignalGlyph width={36} />
-          SIGNAL <span>Studio</span>
-        </p>
+        <Wordmark product="Studio" level={playing && activeStep >= 0 ? stepLevel(output.steps[activeStep]) : null} />
         <p className="tagline">Feel what your robot knows.</p>
         <p className="lamp" data-state={lamp}>
           <span className="lamp-light" aria-hidden="true" />
@@ -348,8 +453,18 @@ export function App() {
         <p className="lab">
           <BitTag value={1} width={22} label="LAB–001" />
           <span className="legend">LAB–001</span>
-          <a href="./lab.html">SIGNAL Lab</a>
         </p>
+        {showInvite && (
+          <p className="learn-invite" role="note">
+            <button type="button" className="link" onClick={startLearn}>
+              New here? Learn SIGNAL <span className="duration">90 s</span>
+            </button>
+            <button type="button" className="learn-invite-close" aria-label="No thanks" data-hint="Hides this. Learn stays in Help." onClick={dismissInvite}>
+              ×
+            </button>
+          </p>
+        )}
+        <HelpMenu learned={learnProgress.completed} onLearn={startLearn} onKeys={showKeys} onHardware={showHardware} />
       </header>
 
       <main className="workspace">
@@ -359,7 +474,10 @@ export function App() {
           saved={library.patterns}
           current={source.pattern}
           currentName={pattern.name}
-          onPick={(next, kind) => open(next, kind)}
+          onPick={(next, kind) => {
+            open(next, kind);
+            learnDispatch({ type: "did", action: "opened-pattern" });
+          }}
           onNew={startNew}
           onSave={save}
           onDelete={remove}
@@ -373,8 +491,13 @@ export function App() {
             <p className="provenance">
               {isEdited ? (
                 <>
-                  Edited{source.kind === "preset" && ". The preset itself is unchanged"}.{" "}
-                  <button type="button" className="link" onClick={revert} data-hint="Puts back the pattern as it was opened. Undo reverses this too.">
+                  {source.kind === "new" ? "Edited." : <>Edited from {source.pattern.name}.</>}{" "}
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={revert}
+                    data-hint="Puts back the pattern as it was opened. Presets themselves never change. Undo reverses this too."
+                  >
                     {source.kind === "new" ? "Start over" : "Revert"}
                   </button>
                 </>
@@ -415,8 +538,6 @@ export function App() {
             pattern={pattern}
             totalMs={totalDurationMs(pattern)}
             exportedMs={adjustments.speed !== 1 && check.ok ? totalDurationMs(output) : null}
-            source={SOURCE_TEXT[source.kind]}
-            sourceName={source.kind === "new" ? "" : source.pattern.name}
             nameRef={nameField}
             onChange={edit}
           />
@@ -435,6 +556,7 @@ export function App() {
             onCancel={cancelDrag}
             onEditValues={() => document.getElementById(FIRST_STEP_FIELD)?.focus()}
             cue={cue}
+            insertPreview={insertPreview}
           />
           {adjustments.intensity !== 1 && (
             <p className="note trim-note">Grey tops are the part Intensity cuts on export.</p>
@@ -454,7 +576,27 @@ export function App() {
               onChoose={preview.choose}
               onFelt={preview.confirmFelt}
             />
+            <button
+              type="button"
+              className="small spatial-toggle"
+              aria-expanded={spatial}
+              aria-controls="spatial-view"
+              data-hint="Show where on a controller each motor is and what it is doing. A simulation."
+              onClick={() => {
+                setSpatial(!spatial);
+                saveFlag(SPATIAL_KEY, !spatial);
+                if (!spatial) learnDispatch({ type: "did", action: "opened-spatial" });
+              }}
+            >
+              Spatial view
+            </button>
           </section>
+
+          {spatial && (
+            <div id="spatial-view">
+              <SpatialView played={output} elapsedMs={elapsed} selected={selected} />
+            </div>
+          )}
 
           <StepControls
             pattern={pattern}
@@ -463,6 +605,7 @@ export function App() {
             linked={linked}
             onSelect={setSelected}
             onChange={edit}
+            onPreviewInsert={setInsertPreview}
           />
 
           <section className="whole" aria-labelledby="whole-title">
@@ -507,7 +650,8 @@ export function App() {
             </button>
           </section>
 
-          {(advanced || !linked) && (
+          {/* Always mounted, so it can open and close smoothly; inert while closed. */}
+          <div className="advanced-frame" data-open={advanced || !linked} inert={!(advanced || !linked)}>
             <section className="advanced" id="advanced" aria-label="Advanced">
               <div className="segmented" role="group" aria-label="Motors">
                 <button
@@ -537,11 +681,8 @@ export function App() {
                   ))}
                 </select>
               </label>
-              <button type="button" className="link" onClick={showKeys}>
-                Keyboard shortcuts
-              </button>
             </section>
-          )}
+          </div>
         </section>
 
         <ExportPanel
@@ -553,8 +694,12 @@ export function App() {
           registerLine={coreRegisterLine(output)}
           whenLine={coreWhenLine(output)}
           errors={errors}
-          onCopy={(text, what) => void copy(text, what)}
-          onDownloadJava={() => java && downloadText(`${className}.java`, java)}
+          onCopy={copy}
+          onDownloadJava={() => {
+            if (!java) return;
+            downloadText(`${className}.java`, java);
+            if (!core) learnDispatch({ type: "did", action: "exported" });
+          }}
           onCopyJson={() => void copy(serializePattern(output), "JSON")}
           onDownloadJson={() => downloadText(`${className.replace(/(Rumble|Pattern)$/, "")}.signal.json`, serializePattern(output))}
           onImport={(event) => void importJson(event)}
@@ -581,8 +726,32 @@ export function App() {
       </div>
 
       <KeysDialog dialogRef={keysDialog} />
+      <HardwareDialog dialogRef={hardwareDialog} />
+
+      {learnLesson !== null && (
+        <Suspense fallback={null}>
+          <Coach
+            lesson={learnLesson}
+            completed={learn.completed}
+            playing={playing}
+            spatialOpen={spatial}
+            exportTarget={exportTarget}
+            canRestore={learnFrom !== null && history.present !== learnFrom && isOwnWork(learnFrom)}
+            onNext={() => learnDispatch({ type: "next" })}
+            onBack={() => learnDispatch({ type: "back" })}
+            onExit={leaveLearn}
+            onFinish={() => leaveLearn(false)}
+            onRestart={() => learnDispatch({ type: "start" })}
+          />
+        </Suspense>
+      )}
     </div>
   );
+}
+
+/** How strongly a step drives the motors, 0 to 1, for the masthead glyph during playback. */
+function stepLevel(step: Pattern["steps"][number] | undefined): number {
+  return step ? Math.max(step.motor1, step.motor2) : 0;
 }
 
 const SPEED_HINT = "Speed is stretching a step past 10 seconds. Raise Speed or shorten the step.";

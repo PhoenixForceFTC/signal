@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { totalDurationMs, type Pattern } from "../domain/pattern";
 import type { PresetGroup } from "../domain/presets";
 import { PatternGlyph } from "./PatternGlyph";
@@ -23,6 +23,21 @@ const GLYPH_WIDTH_PX = 64;
 export function Library({ groups, reference, saved, current, currentName, onPick, onNew, onSave, onDelete }: Props) {
   // Only used on narrower screens, where the library folds into a bar above the editor.
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+
+  // Opened (on narrow screens): bring the keyboard to the pattern in use, so arrow-free
+  // Tab and Enter pick another straight away. Phones show the library as a sheet.
+  useEffect(() => {
+    if (!open) return;
+    const current = body.current?.querySelector<HTMLElement>('.pattern-button[aria-pressed="true"]') ?? body.current?.querySelector<HTMLElement>(".pattern-button");
+    current?.focus({ preventScroll: false });
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    toggle.current?.focus();
+  };
   const everything = [...groups.flatMap((group) => group.patterns), ...reference.patterns, ...saved];
   const scaleMs = Math.max(...everything.map(totalDurationMs));
   const count = everything.length;
@@ -37,12 +52,25 @@ export function Library({ groups, reference, saved, current, currentName, onPick
       <button
         type="button"
         className="pattern-button"
+        data-pattern={pattern.name}
         aria-pressed={pattern === current}
         data-hint={`${pattern.description} ${totalDurationMs(pattern)} ms.`.trim()}
         onClick={() => pick(pattern, kind)}
       >
         <span className="pattern-name">{pattern.name}</span>
-        <PatternGlyph pattern={pattern} scaleMs={scaleMs} widthPx={GLYPH_WIDTH_PX} />
+        <span
+          className="glyph-wrap"
+          style={
+            {
+              "--sweep-ms": `${totalDurationMs(pattern)}ms`,
+              "--sweep-px": `${(totalDurationMs(pattern) / scaleMs) * GLYPH_WIDTH_PX}px`,
+            } as CSSProperties
+          }
+        >
+          <PatternGlyph pattern={pattern} scaleMs={scaleMs} widthPx={GLYPH_WIDTH_PX} />
+          {/* On hover, a line crosses the glyph at the pattern's real speed: a feel for its rhythm. */}
+          <span className="glyph-sweep" aria-hidden="true" />
+        </span>
       </button>
       {kind === "saved" && (
         <button
@@ -59,12 +87,23 @@ export function Library({ groups, reference, saved, current, currentName, onPick
   );
 
   return (
-    <nav className="rail library" aria-labelledby="choose-title" data-open={open}>
+    <nav
+      className="rail library"
+      aria-labelledby="choose-title"
+      data-open={open}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          event.preventDefault();
+          close();
+        }
+      }}
+    >
       <div className="rail-head">
         <h2 id="choose-title" className="legend">
           <span className="legend-number">01</span> Choose
         </h2>
         <button
+          ref={toggle}
           type="button"
           className="library-toggle"
           aria-expanded={open}
@@ -79,7 +118,14 @@ export function Library({ groups, reference, saved, current, currentName, onPick
         </button>
       </div>
 
-      <div className="library-body" id="library-body">
+      <div className="library-body" id="library-body" ref={body}>
+        {/* Phones: the library opens as a sheet over the editor, with its own way out. */}
+        <div className="sheet-head">
+          <h3 className="legend legend-ink">Choose a pattern</h3>
+          <button type="button" className="small" onClick={close}>
+            Close
+          </button>
+        </div>
         {groups.map((group) => (
           <section key={group.title} className="library-group" aria-label={group.title}>
             <h3 className="legend">{group.title}</h3>
@@ -102,12 +148,13 @@ export function Library({ groups, reference, saved, current, currentName, onPick
             </button>
           </div>
           {saved.length === 0 ? (
-            <p className="note">Patterns you save stay in this browser. Export JSON to keep a copy.</p>
+            <p className="note">Saved in this browser only. Export JSON to keep a copy.</p>
           ) : (
             <ul>{saved.map((pattern) => row(pattern, "saved"))}</ul>
           )}
         </section>
       </div>
+      {open && <button type="button" className="sheet-scrim" aria-label="Close the pattern list" tabIndex={-1} onClick={close} />}
     </nav>
   );
 }

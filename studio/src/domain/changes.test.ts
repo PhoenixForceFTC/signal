@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedSteps, describeChange, describeSteps, type EditState } from "./changes";
+import { changedSteps, describeChange, describeSteps, stepMapping, type EditState } from "./changes";
 import type { Pattern, Step } from "./pattern";
 import { duplicateStep, insertStep, linkMotors, moveStep, NO_ADJUSTMENTS, removeStep, updateStep } from "./transform";
 
@@ -24,7 +24,7 @@ describe("describeSteps", () => {
     ["both at once", updateStep(pattern, 0, { motor1: 0.2, motor2: 0.2, durationMs: 10 }), "step 1"],
     ["a new pulse", insertStep(pattern, 1, pulse(1, 150)), "adding a pulse"],
     ["a new pause", insertStep(pattern, 3, pulse(0, 100)), "adding a pause"],
-    ["a duplicate", duplicateStep(pattern, 0), "duplicating step 1"],
+    ["a duplicate", duplicateStep(pattern, 0), "adding a pulse"],
     ["a deletion", removeStep(pattern, 1), "deleting step 2"],
     ["a move", moveStep(pattern, 0, 2), "moving a step"],
   ])("names %s", (_, next, expected) => expect(describeSteps(pattern.steps, next.steps)).toBe(expected));
@@ -72,5 +72,29 @@ describe("changedSteps", () => {
   it("points at nothing when most of the pattern changed", () => {
     const four = [...steps, pulse(0.3, 40)];
     expect(changedSteps(four, four.map((step) => ({ ...step, durationMs: step.durationMs + 1 })))).toEqual([]);
+  });
+});
+
+describe("stepMapping", () => {
+  const steps = pattern.steps;
+  it("keeps every step in place when nothing changed", () => {
+    expect(stepMapping(steps, steps)).toEqual([0, 1, 2]);
+  });
+
+  it("marks an inserted step as new and shifts the rest", () => {
+    expect(stepMapping(steps, insertStep(pattern, 1, pulse(0.2, 30)).steps)).toEqual([0, -1, 1, 2]);
+  });
+
+  it("follows the steps after a deletion", () => {
+    expect(stepMapping(steps, removeStep(pattern, 0).steps)).toEqual([1, 2]);
+  });
+
+  it("follows a moved step", () => {
+    const mapping = stepMapping(steps, moveStep(pattern, 0, 2).steps);
+    expect(mapping).toEqual([1, 2, 0]);
+  });
+
+  it("treats a step edited in place as the same step", () => {
+    expect(stepMapping(steps, updateStep(pattern, 1, { durationMs: 200 }).steps)).toEqual([0, 1, 2]);
   });
 });

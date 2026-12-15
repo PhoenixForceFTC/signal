@@ -23,11 +23,12 @@ export function stepIndexAt(pattern: Pattern, ms: number): number {
 }
 
 /**
- * How much time the timeline shows: the pattern plus about a fifth, rounded up,
- * so the pattern fills most of the plot and its last step can still be dragged further out.
+ * How much time the timeline shows: the pattern plus a fifth or 150 ms, whichever is more,
+ * rounded up. The pattern fills most of the plot, and the space after it is wide enough to
+ * add or draw a new step and to drag the last step further out.
  */
 export function viewDurationMs(totalMs: number): number {
-  const target = totalMs * 1.2;
+  const target = Math.max(totalMs * 1.2, totalMs + 150);
   const step = target <= 1000 ? 50 : target <= 5000 ? 250 : 1000;
   return Math.max(200, Math.ceil(target / step) * step);
 }

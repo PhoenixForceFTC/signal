@@ -1,4 +1,5 @@
-import type { ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
+import { EvidenceTag } from "./Brand";
 
 export type ExportTarget = "sdk" | "core";
 
@@ -14,7 +15,8 @@ interface Props {
   registerLine: string;
   whenLine: string;
   errors: readonly string[];
-  onCopy: (text: string, what: string) => void;
+  /** Resolves to whether the copy worked, so a button can confirm it in place. */
+  onCopy: (text: string, what: string) => Promise<boolean>;
   onDownloadJava: () => void;
   onCopyJson: () => void;
   onDownloadJson: () => void;
@@ -27,6 +29,21 @@ export const TEAMCODE_PATH = "TeamCode/src/main/java/org/firstinspires/ftc/teamc
 export function ExportPanel(props: Props) {
   const { target, java, copied, className, errors, onCopy } = props;
   const ready = java !== null;
+  // Which "Copy line" button just copied, to say so on the button itself for a moment.
+  const [copiedLine, setCopiedLine] = useState<string | null>(null);
+  useEffect(() => {
+    if (copiedLine === null) return;
+    const timer = window.setTimeout(() => setCopiedLine(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copiedLine]);
+  const copyLine = (line: string) => {
+    void onCopy(line, "The line").then((ok) => setCopiedLine(ok ? line : null));
+  };
+  const lineButton = (line: string) => (
+    <button type="button" className="link copy-line" data-copied={copiedLine === line || undefined} onClick={() => copyLine(line)}>
+      {copiedLine === line ? "✓ Copied" : "Copy line"}
+    </button>
+  );
   const call = `gamepad1.runRumbleEffect(${className}.EFFECT);`;
 
   return (
@@ -70,7 +87,7 @@ export function ExportPanel(props: Props) {
         disabled={!ready}
         data-copied={copied ?? undefined}
         data-hint="Copies the whole Java file. Paste it into a new file in TeamCode."
-        onClick={() => java && onCopy(java, "Java")}
+        onClick={() => java && void onCopy(java, "Java")}
       >
         {copied === "ok" ? "✓ Copied to clipboard" : copied === "failed" ? "Copy blocked · use Download" : "Copy Java"}
       </button>
@@ -81,7 +98,8 @@ export function ExportPanel(props: Props) {
         </button>
       </p>
 
-      <ol className="how-to">
+      {/* Keyed by target, so switching between FTC SDK and SIGNAL Core swaps the steps visibly. */}
+      <ol className="how-to" key={target}>
         <li>
           <span className="how-label">Save it as a new file in</span>
           <code>{TEAMCODE_PATH}</code>
@@ -90,18 +108,14 @@ export function ExportPanel(props: Props) {
           <li>
             <span className="how-label">Call it once when something happens</span>
             <code>{call}</code>
-            <button type="button" className="link" onClick={() => onCopy(call, "The line")}>
-              Copy line
-            </button>
+            {lineButton(call)}
           </li>
         ) : (
           <>
             <li>
               <span className="how-label">Register it once, in init</span>
               <code>{props.registerLine}</code>
-              <button type="button" className="link" onClick={() => onCopy(props.registerLine, "The line")}>
-                Copy line
-              </button>
+              {lineButton(props.registerLine)}
             </li>
             <li>
               <span className="how-label">Pass its condition every loop, then update</span>
@@ -123,6 +137,11 @@ export function ExportPanel(props: Props) {
             See <span className="data">docs/core/installation.md</span>.
           </>
         )}
+      </p>
+      <p className="export-evidence">
+        <EvidenceTag evidence="software">
+          {target === "sdk" ? "Compiles. Not yet felt on a robot" : "Unit-tested. Not yet run on a robot"}
+        </EvidenceTag>
       </p>
 
       {ready && (

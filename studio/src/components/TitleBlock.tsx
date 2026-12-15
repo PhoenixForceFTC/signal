@@ -6,8 +6,6 @@ interface Props {
   totalMs: number;
   /** The exported length, when Speed changes it. */
   exportedMs: number | null;
-  source: string;
-  sourceName: string;
   nameRef: Ref<HTMLInputElement>;
   onChange: (next: Pattern, mergeKey: string) => void;
 }
@@ -16,7 +14,7 @@ interface Props {
  * The pattern's name and facts, set like the title block in the corner of a drawing.
  * The name and description are plain fields that look like text until pointed at.
  */
-export function TitleBlock({ pattern, totalMs, exportedMs, source, sourceName, nameRef, onChange }: Props) {
+export function TitleBlock({ pattern, totalMs, exportedMs, nameRef, onChange }: Props) {
   return (
     <div className="title-block">
       <div className="title-main">
@@ -62,11 +60,6 @@ export function TitleBlock({ pattern, totalMs, exportedMs, source, sourceName, n
           <dd className="readout" key={pattern.steps.length}>
             {pattern.steps.length}
           </dd>
-        </div>
-        <div>
-          <dt className="legend">Source</dt>
-          <dd className="data">{source}</dd>
-          {sourceName && <dd className="readout-note">{sourceName}</dd>}
         </div>
       </dl>
     </div>

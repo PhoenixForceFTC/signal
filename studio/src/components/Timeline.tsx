@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { stepMapping } from "../domain/changes";
 import { totalDurationMs, type Pattern, type Step } from "../domain/pattern";
-import { NEW_PAUSE, NEW_PULSE } from "../domain/presets";
 import {
   dropTarget,
   powerFromPosition,
@@ -10,7 +10,7 @@ import {
   toDuration,
   viewDurationMs,
 } from "../domain/timeline";
-import { duplicateStep, insertStep, moveStep, removeStep, updateStep } from "../domain/transform";
+import { duplicateStep, insertStep, insertSuggested, moveStep, removeStep, updateStep } from "../domain/transform";
 import type { Cue } from "../App";
 
 type Lane = "both" | "motor1" | "motor2";
@@ -36,8 +36,10 @@ interface Props {
   onCancel: (mergeKey: string) => void;
   /** Enter on a step: move focus to the typed fields for exact values. */
   onEditValues: () => void;
-  /** The last discrete change, briefly highlighted. Never changes what is drawn, only its tint. */
+  /** The last discrete change: briefly highlighted, and the source of the slide animations. */
   cue: Cue;
+  /** Where an Add button outside the timeline would put a new step, while it is pointed at. */
+  insertPreview: number | null;
 }
 
 const LANES: Record<"linked" | "separate", { lane: Lane; title: string; short: string; detail: string; key: string }[]> = {
@@ -55,7 +57,18 @@ const SHORT_PULSE_MS = 50;
 /** The snap grid is drawn only when its lines would be at least this far apart. */
 const MIN_SNAP_GRID_PX = 6;
 
-type DragKind = "duration" | "power" | "move";
+type DragKind = "duration" | "power" | "move" | "draw";
+
+/** Motion timings, matching the stylesheet's --medium and its curves. */
+const MEDIUM_MS = 240;
+const STAGGER_MS = 24;
+const EASE = "cubic-bezier(0.2, 0, 0, 1)";
+/** A small overshoot for things that arrive: a new step, a bar rising. Settles in one swing. */
+const EASE_ARRIVE = "cubic-bezier(0.3, 1.25, 0.6, 1)";
+
+function reducedMotion(): boolean {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
 
 /** What a drag in progress is changing, so its value can be shown beside the pointer. */
 interface Readout {
@@ -92,6 +105,14 @@ export function Timeline(props: Props) {
   // Read out by screen readers after a keyboard change. Alternates a trailing space so a
   // repeated message is still announced.
   const [announcement, setAnnouncement] = useState("");
+  // The gap whose Pulse / Pause chooser is open, as the index the new step would take.
+  const [chooser, setChooser] = useState<number | null>(null);
+  // A pulse being drawn in the space after the pattern, before it is added.
+  const [draft, setDraft] = useState<{ durationMs: number; power: number } | null>(null);
+  // Where each step was drawn last render, so a change can slide steps from there.
+  const positions = useRef<{ left: number; width: number }[]>([]);
+  const ghostLayer = useRef<HTMLDivElement>(null);
+  const lastCue = useRef(props.cue.n);
 
   const totalMs = totalDurationMs(pattern);
   const viewMs = frozenViewMs ?? viewDurationMs(totalMs);
@@ -110,6 +131,159 @@ export function Timeline(props: Props) {
     const plot = plotRef.current;
     if (plot && plot.contains(document.activeElement)) stepRefs.current[selected]?.focus();
   }, [selected]);
+
+  // Structural changes move: steps slide from where they were, new ones grow out of their gap,
+  // deleted ones fold away, and a newly opened pattern rises bar by bar. Only for a new cue,
+  // which drags and playback never send, and never with reduced motion. Values are never
+  // interpolated: every number on screen is already the new one while shapes settle.
+  useLayoutEffect(() => {
+    const cue = props.cue;
+    const previous = positions.current;
+    const elements = stepRefs.current.slice(0, pattern.steps.length);
+    positions.current = elements.map((element) => ({ left: element?.offsetLeft ?? 0, width: element?.offsetWidth ?? 0 }));
+    if (cue.n === lastCue.current) return;
+    lastCue.current = cue.n;
+    if (!cue.from || reducedMotion()) return;
+
+    if (cue.kind === "load") {
+      elements.forEach((element, index) =>
+        element?.querySelectorAll<HTMLElement>(".bar").forEach((bar) =>
+          bar.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], {
+            duration: MEDIUM_MS,
+            delay: Math.min(index, 12) * STAGGER_MS,
+            easing: EASE_ARRIVE,
+            fill: "backwards",
+          }),
+        ),
+      );
+      return;
+    }
+
+    const before = cue.from.steps;
+    const mapping = stepMapping(before, pattern.steps);
+    elements.forEach((element, index) => {
+      const now = positions.current[index];
+      const from = mapping[index] ?? -1;
+      if (!element || !now) return;
+      if (from === -1) {
+        element.animate([{ transform: "scaleX(0)", opacity: 0.2 }, { transform: "none", opacity: 1 }], {
+          duration: MEDIUM_MS,
+          easing: EASE_ARRIVE,
+        });
+        return;
+      }
+      const was = previous[from];
+      if (was && now.width > 0) {
+        const dx = was.left - now.left;
+        const sx = was.width / now.width;
+        if (Math.abs(dx) > 0.5 || Math.abs(sx - 1) > 0.01) {
+          element.animate([{ transform: `translateX(${dx}px) scaleX(${sx})` }, { transform: "none" }], {
+            duration: MEDIUM_MS,
+            easing: EASE,
+          });
+        }
+      }
+      // A strength changed in place: the bar grows or shrinks from its old height.
+      const old = before[from];
+      const next = pattern.steps[index];
+      if (!old || !next) return;
+      element.querySelectorAll<HTMLElement>(".bar").forEach((bar, lane) => {
+        const was = lanes.length === 1 || lane === 0 ? old.motor1 : old.motor2;
+        const is = lanes.length === 1 || lane === 0 ? next.motor1 : next.motor2;
+        if (is > 0 && was !== is) {
+          bar.animate([{ transform: `scaleY(${was / is})` }, { transform: "none" }], { duration: MEDIUM_MS, easing: EASE });
+        }
+      });
+    });
+
+    // Steps that are gone fold down where they were, under the steps sliding in to close the gap.
+    const kept = new Set(mapping);
+    const layer = ghostLayer.current;
+    before.forEach((step, from) => {
+      const was = previous[from];
+      if (kept.has(from) || !was || !layer) return;
+      const ghost = document.createElement("div");
+      ghost.className = "step-ghost";
+      ghost.dataset.kind = stepKind(step);
+      ghost.style.left = `${was.left}px`;
+      ghost.style.width = `${was.width}px`;
+      layer.append(ghost);
+      const fold = ghost.animate([{ opacity: 0.9, transform: "scaleY(1)" }, { opacity: 0, transform: "scaleY(0)" }], {
+        duration: MEDIUM_MS,
+        easing: EASE,
+      });
+      fold.finished.then(
+        () => ghost.remove(),
+        () => ghost.remove(),
+      );
+    });
+  });
+
+  // The chooser closes on Escape or a press anywhere else.
+  useEffect(() => {
+    if (chooser === null) return;
+    const close = (event: Event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (event instanceof globalThis.KeyboardEvent ? event.key === "Escape" : !target?.closest(".chooser, .inserter")) {
+        setChooser(null);
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [chooser]);
+
+  /** Adds a suggested pulse or pause so it becomes step `index`, and selects it. */
+  function insertAt(index: number, kind: "pulse" | "pause") {
+    const next = insertSuggested(pattern, index, kind);
+    const added = next.steps[index];
+    onChange(next);
+    onSelect(index);
+    setChooser(null);
+    if (added) announce(`Added a ${added.durationMs} millisecond ${kind} as step ${index + 1}.`);
+  }
+
+  /**
+   * Draws a new pulse in the space after the pattern, as in a piano roll: across for its
+   * length, up for its strength. It is added on release, as one undo step; Escape cancels.
+   */
+  function startDraw(event: PointerEvent<HTMLDivElement>) {
+    const plot = plotRef.current;
+    if (event.button !== 0 || !plot || event.target !== event.currentTarget) return;
+    event.preventDefault();
+    setChooser(null);
+    const box = event.currentTarget.getBoundingClientRect();
+    const msPerPixel = viewMs / plot.getBoundingClientRect().width;
+    const room = viewMs - totalMs;
+    const start = pattern;
+    let latest: { durationMs: number; power: number } | null = null;
+
+    track(
+      event,
+      "draw",
+      `draw-${event.timeStamp}`,
+      (moveEvent) => {
+        if (latest === null && Math.abs(moveEvent.clientX - event.clientX) < DRAG_THRESHOLD_PX) return;
+        const fine = moveEvent.shiftKey;
+        latest = {
+          durationMs: toDuration((moveEvent.clientX - box.left) * msPerPixel, fine ? 1 : snapMs, room),
+          power: Math.max(0.05, powerFromPosition(moveEvent.clientY - box.top, box.height, fine ? 1 : powerSnap)),
+        };
+        setDraft(latest);
+      },
+      (cancelled) => {
+        setDraft(null);
+        if (cancelled || latest === null) return;
+        const { durationMs, power } = latest;
+        onChange(insertStep(start, start.steps.length, { motor1: power, motor2: power, durationMs }));
+        onSelect(start.steps.length);
+        announce(`Drew a ${durationMs} millisecond pulse at ${percentText(power)}.`);
+      },
+    );
+  }
 
   function announce(text: string) {
     setAnnouncement((previous) => (previous === text ? `${text}\u00a0` : text));
@@ -310,9 +484,7 @@ export function Timeline(props: Props) {
       setKeyLane(lane);
       announce(`Up and down now change ${lane === "both" ? "both motors" : `motor ${key}`}.`);
     } else if (!command && !event.altKey && key === "p") {
-      onChange(insertStep(pattern, index + 1, event.shiftKey ? NEW_PAUSE : NEW_PULSE));
-      onSelect(index + 1);
-      announce(event.shiftKey ? "Added a 100 millisecond pause." : "Added a 150 millisecond pulse.");
+      insertAt(index + 1, event.shiftKey ? "pause" : "pulse");
     } else if (event.key === "Enter") {
       props.onEditValues();
     } else if (command && key === "d") {
@@ -360,8 +532,7 @@ export function Timeline(props: Props) {
         ))}
         <span className="axis-title">
           ms
-          <br />
-          {snapMs > 1 ? `snap ${snapMs}` : "snap off"}
+          <span className="axis-snap">{snapMs > 1 ? `snap ${snapMs}` : "snap off"}</span>
         </span>
       </div>
 
@@ -473,10 +644,105 @@ export function Timeline(props: Props) {
                   data-hint="Duration: drag left or right. Snaps to the Snap size; hold Shift for 1 ms. Escape cancels."
                   onPointerDown={(event) => startDrag(event, index, "duration", "both")}
                 />
+                {index === selected && pattern.steps.length > 1 && (
+                  // A pointer shortcut only, so not a button: a listbox option may not hold an
+                  // interactive child. Keyboard and screen-reader users delete with Delete,
+                  // Backspace or the step's ··· menu.
+                  <span
+                    className="step-delete"
+                    aria-hidden="true"
+                    data-hint="Delete this step. Undo brings it back. Delete or Backspace on the keyboard."
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={() => {
+                      onChange(removeStep(pattern, index));
+                      onSelect(Math.min(index, pattern.steps.length - 2));
+                      announce(`Deleted step ${index + 1}.`);
+                    }}
+                  >
+                    ×
+                  </span>
+                )}
               </div>
             );
           })}
         </div>
+
+        <span
+          className="selection-frame"
+          aria-hidden="true"
+          style={{ left: percent(starts[selected] ?? 0), width: percent(pattern.steps[selected]?.durationMs ?? 0) }}
+        />
+
+        <div className="ghost-layer" ref={ghostLayer} aria-hidden="true" />
+
+        {/* Gaps you can add into: before the first step and between every two. */}
+        {pattern.steps.map((_, gap) => (
+          <button
+            key={gap}
+            type="button"
+            className="inserter"
+            tabIndex={-1}
+            data-open={chooser === gap || undefined}
+            style={{ left: percent(starts[gap] ?? 0) }}
+            aria-label={gap === 0 ? "Add a step at the start" : `Add a step between steps ${gap} and ${gap + 1}`}
+            aria-expanded={chooser === gap}
+            data-hint="Add a step here: choose a pulse or a pause. It copies the nearest step of that kind."
+            onClick={() => setChooser(chooser === gap ? null : gap)}
+          >
+            +
+          </button>
+        ))}
+        {chooser !== null && (
+          <div className="chooser" role="group" aria-label="Add a step" style={{ left: percent(starts[chooser] ?? totalMs) }}>
+            <button type="button" autoFocus onClick={() => insertAt(chooser, "pulse")}>
+              <span className="kind-icon" data-kind="pulse" aria-hidden="true" />
+              Pulse
+            </button>
+            <button type="button" onClick={() => insertAt(chooser, "pause")}>
+              <span className="kind-icon" data-kind="pause" aria-hidden="true" />
+              Pause
+            </button>
+          </div>
+        )}
+
+        {/* After the last step: always-visible add buttons, and room to draw a pulse. */}
+        <div
+          className="tail"
+          style={{ left: percent(totalMs), width: percent(viewMs - totalMs) }}
+          data-hint="Drag here to draw a new pulse: across for its length, up for its strength. Or use the buttons."
+          onPointerDown={startDraw}
+        >
+          {draft ? (
+            <span
+              className="draft"
+              style={{ width: `${(draft.durationMs / (viewMs - totalMs)) * 100}%`, height: `${draft.power * 100}%` }}
+            >
+              <span className="draft-label">
+                {draft.durationMs} ms · {percentText(draft.power)}
+              </span>
+            </span>
+          ) : (
+            <span className="tail-actions">
+              <button type="button" className="small" onClick={() => insertAt(pattern.steps.length, "pulse")}>
+                + Pulse
+              </button>
+              <button type="button" className="small" onClick={() => insertAt(pattern.steps.length, "pause")}>
+                + Pause
+              </button>
+              <span className="tail-note" aria-hidden="true">
+                or drag to draw
+              </span>
+            </span>
+          )}
+        </div>
+
+        {props.insertPreview !== null && (
+          <span
+            className="insert-preview"
+            aria-hidden="true"
+            style={{ left: percent(starts[props.insertPreview] ?? totalMs) }}
+          />
+        )}
 
         {drop && drop.index !== drop.from && (
           <span className="drop-marker" style={{ left: percent(drop.markerMs) }} aria-hidden="true" />

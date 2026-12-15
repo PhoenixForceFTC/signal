@@ -4,7 +4,7 @@ How SIGNAL Studio behaves and why. The goal: someone who has never designed hapt
 
 ## Four actions, one screen
 
-The screen is organised around four numbered actions: **01 Choose → 02 Customize → 03 Experience → 04 Export**. There are no pages, tabs or tutorials. Each area carries its number as a small legend, and the info line at the bottom says "Choose a pattern, shape it, play it to feel it, then copy the Java" until the pointer or focus lands on something.
+The screen is organised around four numbered actions: **01 Choose → 02 Customize → 03 Experience → 04 Export**. There are no pages or tabs, and no tutorial stands in the way: [SIGNAL Learn](learn.md) is optional, under **Help**, and works inside this same screen. Each area carries its number as a small legend, and the info line at the bottom says "Choose a pattern, shape it, play it to feel it, then copy the Java" until the pointer or focus lands on something.
 
 - **01 Choose**, the left rail: every preset, drawn at its true length on one shared scale, so a tap looks short and Endgame looks long. The FTC vocabulary, the research set shared with SIGNAL Core and Lab, is folded at the bottom. Saved patterns and **Save current** sit here too, next to the list they add to.
 - **02 Customize**, the centre: a title block (name, description, length, steps, source), the timeline, the selected step's fields, and the whole-pattern sliders. Undo, Redo and Revert sit at the top of this area.
@@ -15,7 +15,25 @@ Layout by width:
 
 - Above 1240 px: three columns, Choose, Customize with Experience, and Export.
 - From 1240 px down: Choose folds into a bar above the editor showing the current pattern. Opening it shows the whole library, and picking a pattern folds it again. Customize and Export stay side by side.
-- Below 760 px: everything stacks in order. Play and Copy Java move into a bar pinned to the bottom, and the info line is hidden, since there is no pointer to describe.
+- Below 760 px: a phone layout of its own (below).
+- Any touch screen, at any width: every control is at least 44 px tall, and the timeline's "+" and × have 44 px hit areas around unchanged marks.
+
+### Phones
+
+A phone is used to pick a pattern and feel it far more than to build one from scratch, so the phone layout puts those first without taking anything away.
+
+| Priority | On a phone |
+| --- | --- |
+| Choose | The current pattern is a 56 px bar at the top. It opens the whole library as a sheet from the bottom of the screen: 52 px rows, a Close button, Escape and a tap outside also close it, and the page behind does not scroll. Focus goes to the pattern in use |
+| Play and Copy Java | A dock pinned to the bottom, 52 px tall, always in reach. Play in 03 Experience is not repeated |
+| The timeline | Full width, the only thing that may scroll sideways. Lanes are 168 px tall; the axis labels drop to numbers |
+| The selected step | A panel under the output: Pulse/Pause, Strength and Duration as full-width fields with 44 px − and + on each side and a number you can type, then Add after and ···. Typing a value always remains an alternative to dragging |
+| Output and spatial view | Output choice full width with its note under it; Spatial view as a full-width toggle |
+| Whole pattern and Advanced | One setting per row; Advanced (motors, snap) opens in place under it |
+| Export | Unchanged in order; links and buttons grow to 44–48 px |
+| Masthead | One row: wordmark and Help. The output lamp appears only while playing. The first-visit Learn invitation takes its own 44 px row. Help opens as a full-width panel |
+
+Nothing is hidden on phones without another way to it: the info line's hints are not shown (no pointer to describe), but every action they mention has a visible control, and keyboard shortcuts stay in Help.
 
 ### Simple first, advanced when needed
 
@@ -25,6 +43,10 @@ There is one pattern model and one editor. Simple and advanced controls are diff
 - **In the ··· menu:** Duplicate, Move earlier, Move later and Delete. Each also has a key.
 - **Advanced** (remembered in this browser): Motors together or separate, and Snap. Separate motors shows a lane and a field per motor. A pattern that already drives the motors differently, such as "Shooter ready", always shows Advanced, because one lane cannot show it honestly.
 - **Keyboard shortcuts:** press `?`, or use the link in the info line or in Advanced. They are no longer printed under the timeline.
+
+### Help
+
+**Help**, at the right of the masthead, holds **Learn SIGNAL**, **Keyboard shortcuts** and, under a **Research** heading, **SIGNAL Lab** with an *Experimental* tag. Lab used to be a link beside the output lamp, where every beginner saw it; it is now one click further away for the people who need it.
 
 ### The info line
 
@@ -64,9 +86,11 @@ Every number on the timeline, including the values shown during a drag, is read 
 | One motor's strength | Drag in that motor's lane | 1 or 2, then ↑ ↓ (B for both) | Motor 1, Motor 2 fields |
 | Duration | Drag the right edge | ] [ by the snap size (Shift: 1 ms) | Duration field |
 | Order | Drag the bar or its length sideways | Alt ← → | ··· menu: Move earlier, later |
-| Add a pulse or pause | — | P, Shift P | + Pulse, + Pause |
+| Add a pulse or pause | "+" in any gap, then Pulse or Pause; + Pulse, + Pause in the slot after the last step | P, Shift P (after the selected step) | Add after: Pulse, Pause |
+| Draw a new pulse | Drag in the slot after the last step: across for length, up for strength | — | — |
+| Pulse or pause | — | — | Pulse / Pause switch on the selected step |
 | Duplicate | — | Ctrl/⌘ D | ··· menu |
-| Delete | — | Delete or Backspace | ··· menu |
+| Delete | × on the selected step, on hover | Delete or Backspace | ··· menu |
 | Type exact values | — | Enter jumps to the fields | — |
 | Undo, redo | — | Ctrl/⌘ Z, Ctrl/⌘ Shift Z, Ctrl Y | Undo, Redo |
 | Play or stop | — | Space | Play |
@@ -78,31 +102,47 @@ Every number on the timeline, including the values shown during a drag, is read 
 - **Touch:** the two handles have 44 px hit areas on touch screens; what is drawn stays the same size.
 - **Accessibility:** the steps are one listbox with one Tab stop, and each step has a full spoken description, including a note on pulses under 50 ms. Keyboard changes are announced ("Strength 85%.", "Added a 100 millisecond pause."). Every drag has a keyboard and a typed alternative.
 
+**Adding steps** follows patterns from block editors and piano rolls:
+
+- **In the gaps.** A "+" sits on the length chain at the start and between every two steps. It is faint while the timeline is pointed at and solid on its own hover, and a dashed line shows exactly where the new step goes. Clicking it offers Pulse or Pause. Hover-only inserters are hard to find, so it is never the only way in.
+- **After the last step** there is always a dashed slot with + Pulse and + Pause, so adding to the end never depends on hovering. Dragging in the slot draws a pulse: across sets its length, up sets its strength, a label shows both, Shift turns snapping off, and Escape cancels. The slot is the time the axis shows after the pattern, at least 150 ms.
+- **From the step bar,** Add after: Pulse or Pause inserts after the selected step. Pointing at either button draws a dashed "new step" line on the timeline where it will go.
+- **New steps copy their neighbours.** A new pulse copies the nearest pulse before it (or after it, at the start), strength, motors and length; a new pause copies the nearest pause. Only with no pulse or pause to copy does it fall back to 150 ms at 100%, or a 100 ms pause. In a run of 80 ms taps, a new tap is already 80 ms (`suggestStep` in `domain/transform.ts`, tested).
+- **Pulse or pause** is a switch on the selected step. A pulse that becomes a pause keeps its length; a pause that becomes a pulse takes the strength of the nearest pulse. A pause has no Strength field, because it has no strength.
+- **Steppers:** − and + beside each field move to the next multiple of 5% or 10 ms. The fields still take typing and ↑ ↓.
+
 **Undo says what it will undo.** Next to the Undo button, a label names the last change ("step 2 strength", "adding a pause", "opening "Endgame""). The same words are on the button for screen readers, and after Undo or Redo the info line says what was undone. The labels are worked out from the history itself (`domain/changes.ts`), so they always match what will happen.
 
 ## Motion
 
 Motion follows the 10100 Labs rules: three speeds (120, 240 and 480 ms), one curve (`cubic-bezier(0.2, 0, 0, 1)`), and only for a real change of state. It never makes anyone wait: nothing is blocked until an animation ends, and panels appear but do not animate away.
 
-**Geometry is never animated.** Bar heights and widths, step positions, the playhead, the drag readout and the output lamp are always drawn at their exact values, with no transition. So the screen never shows a value the pattern does not hold, and motion cannot drift from preview timing: the playhead is positioned from the preview engine's clock on every frame (checked: its drawn position matched the engine at every sample). Cues are tints and short fades around the data.
+**Shapes move only when the structure changes, never while you drag or play.** When steps are added, deleted, moved, opened or undone, they slide from where they were to where they are (the FLIP technique: measure, invert, play, using transforms only), for 240 ms at most. During a drag, the bars follow the pointer exactly with no animation; during playback, the playhead is positioned from the preview engine's clock on every frame (checked: its drawn position matched the engine at every sample), and edits stop playback anyway. Numbers are never interpolated: every readout shows the new value at once, while the shapes settle.
 
 | Moment | What moves | Why |
 | --- | --- | --- |
 | Hover, select | Tints fade in over 120 ms; handles and values appear | The eye follows the pointer |
 | An edit by key, field, button or Undo | The changed steps flash dark and settle (480 ms) | Shows what the action touched, especially after Undo |
 | Dragging | Nothing extra | The bar already follows the pointer; cues would lag it |
-| Opening a pattern, Revert | Steps and title fade up together (240 ms) | One thing was replaced as a whole |
+| Adding a step | It grows out of its gap with a small overshoot while the steps after it slide right (240 ms) | Shows where it went and what moved to make room |
+| Deleting a step | It folds down where it was while its neighbours close the gap | Shows what left |
+| Moving a step, or Undo and Redo | Steps slide from their old places to their new ones | The eye can follow each step |
+| Opening a pattern, Revert | Bars rise left to right like meters (24 ms apart), and the title fades up | One thing was replaced as a whole, and its rhythm reads as it appears |
+| Changing the selection | One frame glides from step to step (240 ms) | Continuity: the selection moves rather than jumping |
 | Length, Steps | The new number ticks in (120 ms) | Counts, never morphs: no in-between numbers. Still while dragging |
 | Menus, Advanced, Evidence, the shortcuts dialog | Fade in, moving 4 px from where they open | Shows where they came from |
-| Play | Nothing animates in: the playing step turns orange and the playhead sweeps in real time | Timing must be the engine's, not an animation's |
-| Copy Java | The button says "Copied to clipboard" and a bar fills along its foot (1.6 s) | Confirms the one action that leaves Studio |
+| Play | The playing step turns orange and the playhead sweeps in real time. Each pulse "taps": a ring spreads from its bar and fades. The SIGNAL glyph in the masthead becomes a meter, its modules scaling with the strength of the step playing now | The tap marks each onset as the controller feels it; the glyph shows what the controller is doing from anywhere on the screen |
+| Pointing at a library pattern | A line crosses its glyph at the pattern's real speed | A feel for its rhythm and length before opening it |
+| Advanced | Slides open and closed by height | It is part of the editor, not a pop-up |
+| Copy Java, Copy line | The button says "Copied" in place; Copy Java's foot fills with a bar (1.6 s) | Confirms the action where it happened |
+| FTC SDK or SIGNAL Core | The instructions swap in | Shows the steps changed with the choice |
 | Copy blocked | The button turns into a warning, shakes once and says to use Download | An error should be impossible to miss but not alarming |
 | A typed value limited or ignored | The field's border warns, it shakes once, and a note says "Limited to 100%." | A changed value should never look like a silent typo |
 | Pressing a button | It gives by 1 px | Tactile, like a key |
 
 Cues are driven by state, not timers in components. Studio records a cue for each discrete change (`Cue` in `App.tsx`), and `changedSteps` in `domain/changes.ts` (tested) says which steps it touched. Drags record none.
 
-**Reduced motion:** nothing moves. Fades and colour changes remain, since they carry the same meaning without movement. The playhead is hidden and the playing step still turns orange.
+**Reduced motion:** nothing moves. No step slides, grows or folds, the selection jumps, the glyph and taps stay still, and the playhead is hidden while the playing step still turns orange. Fades and colour changes remain, since they carry the same meaning without movement.
 
 ## Linked and separate motors
 
@@ -142,7 +182,9 @@ Play always animates the playhead and highlights the playing step in signal oran
 - **Unavailable outputs** stay in the menu with a short reason ("none found", "not supported"). Picking one says Play will use the screen, and why.
 - **Four facts**, folded under **Evidence**, are listed for the chosen output: whether the browser has the API, what hardware it reports, what the browser said about playback, and whether you felt it. Studio asks "Did you feel it?" after a controller or vibration preview, because no browser can tell.
 
-Nothing is guessed or simulated. Playback stops when you press Stop or Space, edit anything, change the output, hide the tab or leave the page. A controller that disconnects stops rumbling, and the screen carries on. The details are in [preview.md](preview.md).
+**Spatial view** (optional, beside the output picker) shows the same playback on a simulated controller: motor 1 in the left grip, motor 2 in the right, each lighting, shaking and rippling with its own strength for exactly the step's duration, with exact percentages beside it. When stopped it shows the selected step. It is labelled as a simulation; details in [spatial-view.md](spatial-view.md).
+
+Nothing is guessed or simulated in the preview outputs themselves. Playback stops when you press Stop or Space, edit anything, change the output, hide the tab or leave the page. A controller that disconnects stops rumbling, and the screen carries on. The details are in [preview.md](preview.md).
 
 ## Export
 
@@ -152,12 +194,14 @@ Above Copy Java, **FTC SDK** and **SIGNAL Core** choose what the Java is for. FT
 
 ## Known usability problems
 
-- **Not tested with people.** The 30-second goal was checked by scripted clicks: New pattern, add a pause, add a pulse, drag a strength, rename, then Copy Java. That is seven actions. It still needs testing with a real beginner, and so does the four-action layout: whether the numbered legends and the info line are enough without a tutorial is a hypothesis.
-- **Hints need a pointer or focus.** On touch screens the info line is hidden, so the hints are not available there.
+- **Not tested with people.** The 30-second goal was checked by scripted clicks: New pattern, add a pause, add a pulse, drag a strength, rename, then Copy Java. That is seven actions. It still needs testing with a real beginner, and so does the four-action layout: whether the numbered legends and the info line are enough, and whether a beginner finishes [SIGNAL Learn](learn.md) unaided, are hypotheses.
+- **Hints need a pointer or focus.** On phones the info line is hidden, so the hints are not available there; the controls they describe all have visible labels.
 - **Two drags on one bar.** Sideways moves and vertical changes strength. A diagonal drag goes to whichever direction was larger in the first 5 px. This is easy to undo, but it is still untested with beginners.
 - **Moving by drag needs room.** Dropping a step happens at the middle of each neighbour, so a long step must be dragged further to swap with it.
 - **Narrow steps are hard to grab.** A 20 ms step in a long pattern can be a few pixels wide. Select it with the arrow keys and type values instead.
 - **Drag limits:** a step cannot be dragged past the right edge of the timeline in one go. Release and drag again. With 50 or 100 ms snapping, dragging cannot make a step shorter than the snap size. Hold Shift, turn snapping off, or type the value.
+- **Drawing adds only at the end.** A drawn pulse goes after the last step, and drives both motors equally even with separate motors shown. Use "+" in a gap to add elsewhere, then the Motor fields.
+- **Touch:** the "+" inserters are always faintly visible on touch screens, where nothing hovers, and can sit over a step's length label.
 - **Escape clears redo:** a cancelled drag leaves no undo step, but anything that could be redone before the drag started is gone.
 - **Phones:** touch dragging was not tested on a real touch screen. Bars allow vertical page scrolling (`touch-action: pan-y`), so on touch, sideways drags move steps but up-and-down drags on a bar scroll the page. Use the top-edge handle or the Strength field for strength.
 - **Unsaved work:** it is lost on reload. The browser warns before leaving a page with edits. Undo history is not saved.

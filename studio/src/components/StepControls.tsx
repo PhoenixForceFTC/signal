@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import { LIMITS, type Pattern, type Step } from "../domain/pattern";
-import { NEW_PAUSE, NEW_PULSE } from "../domain/presets";
 import { stepKind, stepStarts } from "../domain/timeline";
-import { duplicateStep, insertStep, moveStep, removeStep, updateStep } from "../domain/transform";
+import { duplicateStep, insertSuggested, moveStep, removeStep, setStepKind, updateStep } from "../domain/transform";
 import { NumberField } from "./NumberField";
 
 interface Props {
@@ -14,6 +13,8 @@ interface Props {
   linked: boolean;
   onSelect: (index: number) => void;
   onChange: (next: Pattern, mergeKey?: string) => void;
+  /** Shows where an Add button would put the new step while it is pointed at, or null. */
+  onPreviewInsert: (index: number | null) => void;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -26,7 +27,7 @@ export const FIRST_STEP_FIELD = "step-first-field";
  * Strength and Duration are always here. Rarer actions sit in the ··· menu, and the
  * per-motor fields appear only when the motors are shown separately.
  */
-export function StepControls({ pattern, played, selected, linked, onSelect, onChange }: Props) {
+export function StepControls({ pattern, played, selected, linked, onSelect, onChange, onPreviewInsert }: Props) {
   const menu = useRef<HTMLDetailsElement>(null);
   const step = pattern.steps[selected];
   if (!step) return null;
@@ -35,10 +36,21 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
   const full = count >= LIMITS.steps;
   const playedStep = played?.steps[selected];
 
-  function add(newStep: Step) {
-    onChange(insertStep(pattern, selected + 1, newStep));
+  const kind = stepKind(step);
+
+  function add(newKind: "pulse" | "pause") {
+    onPreviewInsert(null);
+    onChange(insertSuggested(pattern, selected + 1, newKind));
     onSelect(selected + 1);
   }
+
+  /** Pointing at an Add button shows on the timeline where the step will go. */
+  const preview = {
+    onPointerEnter: () => onPreviewInsert(selected + 1),
+    onPointerLeave: () => onPreviewInsert(null),
+    onFocus: () => onPreviewInsert(selected + 1),
+    onBlur: () => onPreviewInsert(null),
+  };
 
   /** Runs a menu action and folds the menu away again. */
   function act(action: () => void) {
@@ -55,6 +67,7 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
       min={0}
       max={100}
       unit="%"
+      step={5}
       hint={hint}
       onCommit={(percent) =>
         onChange(updateStep(pattern, selected, Object.fromEntries(motors.map((motor) => [motor, percent / 100]))))
@@ -69,8 +82,30 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
           Step {pad(selected + 1)} / {pad(count)}
         </p>
         <p className="data">
-          {stepKind(step)} · {start}–{start + step.durationMs} ms
+          {start}–{start + step.durationMs} ms
         </p>
+        <div className="segmented kind-switch" role="group" aria-label="Step kind">
+          <button
+            type="button"
+            className="small"
+            aria-pressed={kind === "pulse"}
+            data-hint="A pulse: the motors run. Its strength comes from the nearest pulse."
+            onClick={() => onChange(setStepKind(pattern, selected, "pulse"))}
+          >
+            <span className="kind-icon" data-kind="pulse" aria-hidden="true" />
+            Pulse
+          </button>
+          <button
+            type="button"
+            className="small"
+            aria-pressed={kind === "pause"}
+            data-hint="A pause: both motors off for this long. Silence is part of the rhythm."
+            onClick={() => onChange(setStepKind(pattern, selected, "pause"))}
+          >
+            <span className="kind-icon" data-kind="pause" aria-hidden="true" />
+            Pause
+          </button>
+        </div>
         {playedStep && (
           <p className="data accent-text">
             exports{" "}
@@ -83,7 +118,9 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
       </div>
 
       <div className="fields">
-        {linked
+        {kind === "pause"
+          ? null
+          : linked
           ? percentField("Strength", ["motor1", "motor2"], step.motor1, "How strong this step is. 0% is a pause.", FIRST_STEP_FIELD)
           : [
               percentField("Motor 1", ["motor1"], step.motor1, "Motor 1, usually the heavy left motor. Controllers differ.", FIRST_STEP_FIELD),
@@ -96,17 +133,34 @@ export function StepControls({ pattern, played, selected, linked, onSelect, onCh
           min={1}
           max={LIMITS.durationMs}
           unit="ms"
-          hint="How long this step lasts, to the millisecond."
+          step={10}
+          id={kind === "pause" ? FIRST_STEP_FIELD : undefined}
+          hint="How long this step lasts, to the millisecond. The − and + buttons move in 10 ms."
           onCommit={(durationMs) => onChange(updateStep(pattern, selected, { durationMs }))}
         />
       </div>
 
       <div className="step-actions">
-        <button type="button" disabled={full} data-hint="Adds a full-strength 150 ms pulse after this step." onClick={() => add(NEW_PULSE)}>
-          + Pulse
+        <span className="legend">Add after</span>
+        <button
+          type="button"
+          disabled={full}
+          data-hint="Adds a pulse after this step, copying the nearest pulse. P on the keyboard."
+          onClick={() => add("pulse")}
+          {...preview}
+        >
+          <span className="kind-icon" data-kind="pulse" aria-hidden="true" />
+          Pulse
         </button>
-        <button type="button" disabled={full} data-hint="Adds a 100 ms pause after this step." onClick={() => add(NEW_PAUSE)}>
-          + Pause
+        <button
+          type="button"
+          disabled={full}
+          data-hint="Adds a pause after this step, copying the nearest pause. Shift P on the keyboard."
+          onClick={() => add("pause")}
+          {...preview}
+        >
+          <span className="kind-icon" data-kind="pause" aria-hidden="true" />
+          Pause
         </button>
         <details className="menu" ref={menu}>
           <summary aria-label="More step actions" data-hint="Duplicate, move or delete this step.">

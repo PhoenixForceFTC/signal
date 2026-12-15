@@ -6,11 +6,23 @@
 /** The SIGNAL product glyph: five modules rising and falling like an intensity envelope. */
 const SIGNAL_HEIGHTS = [40, 80, 120, 80, 40];
 
-export function SignalGlyph({ width = 40 }: { width?: number }) {
+/**
+ * `level`, 0 to 1, makes the glyph a small meter during playback: every module scales with the
+ * strength of the step playing now, so the mark itself shows what the controller is doing.
+ */
+export function SignalGlyph({ width = 40, level = null }: { width?: number; level?: number | null }) {
+  const scale = level === null ? 1 : 0.2 + 0.8 * level;
   return (
-    <svg className="glyph" viewBox="0 0 240 120" width={width} height={width / 2} aria-hidden="true">
+    <svg className="glyph" data-live={level !== null || undefined} viewBox="0 0 240 120" width={width} height={width / 2} aria-hidden="true">
       {SIGNAL_HEIGHTS.map((height, index) => (
-        <rect key={index} x={index * 50} y={(120 - height) / 2} width={40} height={height} />
+        <rect
+          key={index}
+          x={index * 50}
+          y={(120 - height) / 2}
+          width={40}
+          height={height}
+          style={{ transform: `scaleY(${scale})` }}
+        />
       ))}
     </svg>
   );

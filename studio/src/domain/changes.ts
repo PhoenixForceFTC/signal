@@ -33,10 +33,10 @@ export function describeChange(before: EditState, after: EditState): string {
 export function describeSteps(before: readonly Step[], after: readonly Step[]): string {
   const first = firstDifference(before, after);
   if (after.length === before.length + 1) {
+    // New steps copy their neighbours, so a duplicate and an added step look the same here.
+    // Either way, what Undo takes back is one added step.
     const added = after[first];
     if (!added) return "adding a step";
-    const previous = after[first - 1];
-    if (previous && sameStep(previous, added)) return `duplicating step ${first}`;
     return added.motor1 === 0 && added.motor2 === 0 ? "adding a pause" : "adding a pulse";
   }
   if (after.length === before.length - 1) return `deleting step ${first + 1}`;
@@ -86,4 +86,54 @@ export function changedSteps(before: readonly Step[], after: readonly Step[]): n
   if (after.length !== before.length) return [];
   const changed = after.flatMap((step, index) => (sameStep(before[index], step) ? [] : [index]));
   return changed.length <= 2 ? changed : [];
+}
+
+/**
+ * Matches each step of `after` to the step of `before` it came from, or -1 for a new step,
+ * as the longest common run of identical steps. Lets the timeline slide steps from where
+ * they were to where they are after an insert, delete, move or undo.
+ */
+export function stepMapping(before: readonly Step[], after: readonly Step[]): number[] {
+  const rows = before.length + 1;
+  const cols = after.length + 1;
+  // lengths[i][j]: longest common subsequence of before[i..] and after[j..].
+  const lengths = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
+  for (let i = before.length - 1; i >= 0; i -= 1) {
+    for (let j = after.length - 1; j >= 0; j -= 1) {
+      const row = lengths[i] as number[];
+      const next = lengths[i + 1] as number[];
+      row[j] = sameStep(before[i], after[j]) ? (next[j + 1] ?? 0) + 1 : Math.max(next[j] ?? 0, row[j + 1] ?? 0);
+    }
+  }
+  const mapping = new Array<number>(after.length).fill(-1);
+  let i = 0;
+  let j = 0;
+  while (i < before.length && j < after.length) {
+    if (sameStep(before[i], after[j])) {
+      mapping[j] = i;
+      i += 1;
+      j += 1;
+    } else if ((lengths[i + 1]?.[j] ?? 0) >= (lengths[i]?.[j + 1] ?? 0)) i += 1;
+    else j += 1;
+  }
+  // A moved step is identical but out of order: pair it with an unused identical step.
+  const used = new Set(mapping.filter((from) => from !== -1));
+  mapping.forEach((from, index) => {
+    if (from !== -1) return;
+    const match = before.findIndex((step, candidate) => !used.has(candidate) && sameStep(step, after[index]));
+    if (match !== -1) {
+      mapping[index] = match;
+      used.add(match);
+    }
+  });
+  // A step edited in place (same position, same count) is still the same step.
+  if (before.length === after.length) {
+    mapping.forEach((from, index) => {
+      if (from === -1 && !used.has(index)) {
+        mapping[index] = index;
+        used.add(index);
+      }
+    });
+  }
+  return mapping;
 }

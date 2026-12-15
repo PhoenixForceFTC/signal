@@ -37,7 +37,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. SIGNAL Lab, the research page, is linked from Studio's header. Studio has no server and no accounts. Saved patterns stay in your browser, so use **Export JSON** to back them up or share them.
+Open the address it prints. New to haptics? **Help → Learn SIGNAL** walks you through a first pattern in about 90 seconds, in the real editor. SIGNAL Lab, the research page, is under **Help → Research**. Studio has no server and no accounts. Saved patterns stay in your browser, so use **Export JSON** to back them up or share them.
 
 ## Use SIGNAL Core
 
@@ -75,7 +75,7 @@ gamepad1.runRumbleEffect(TargetLockedRumble.EFFECT);
 | [`spec/`](spec/) | The pattern format shared by Studio and Core |
 | [`core/`](core/) | SIGNAL Core, the Java library |
 | [`examples/`](examples/) | FTC integration examples |
-| [`docs/`](docs/) | [Architecture](docs/architecture.md), [haptic preview](docs/preview.md), [SIGNAL Core guides](docs/core/), [research](docs/research/) |
+| [`docs/`](docs/) | [Architecture](docs/architecture.md), [haptic preview](docs/preview.md), [spatial view](docs/spatial-view.md), [SIGNAL Core guides](docs/core/), [research](docs/research/) |
 
 ## Develop
 
