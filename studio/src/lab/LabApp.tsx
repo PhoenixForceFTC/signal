@@ -171,7 +171,7 @@ export function LabApp() {
         <Tag>Experimental</Tag>
         <p className="tagline">Research and diagnostics for tactile patterns. Not needed to make one.</p>
         <p className="lab-back">
-          <a href="./index.html">← Back to Studio</a>
+          <a href="./studio/">← Back to Studio</a>
         </p>
       </header>
 

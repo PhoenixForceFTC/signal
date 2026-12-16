@@ -7,8 +7,9 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rollupOptions: {
-      // Studio, and SIGNAL Lab as its own page so research code never loads with the editor.
-      input: { studio: "index.html", lab: "lab.html" },
+      // The homepage at the root, Start (first-visit set-up) and Studio in their own folders, and
+      // SIGNAL Lab as its own page so research code never loads with the editor.
+      input: { home: "index.html", start: "start/index.html", studio: "studio/index.html", lab: "lab.html" },
     },
   },
 });

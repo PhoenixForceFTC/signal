@@ -7,7 +7,7 @@ It lives in `studio/src/learn/`: `lessons.ts` holds the rules (plain functions, 
 ## Getting to it
 
 - **First visit:** a quiet line in the masthead, "New here? Learn SIGNAL · 90 s", with × to hide it. It never opens anything by itself, and it is not shown to anyone who already has saved patterns.
-- **From a link:** Studio's address ending `#learn` opens Learn straight away (for the landing page).
+- **From a link:** Studio's address ending `#learn` (`studio/#learn`) opens Learn straight away. The homepage's *Learn it in 90 s* and Start's *guided tour* use it.
 - **Any time:** **Help → Learn SIGNAL**. After finishing once, the entry says "✓ Again".
 
 ## The lessons

@@ -37,7 +37,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. New to haptics? **Help → Learn SIGNAL** walks you through a first pattern in about 90 seconds, in the real editor. SIGNAL Lab, the research page, is under **Help → Research**. Studio has no server and no accounts. Saved patterns stay in your browser, so use **Export JSON** to back them up or share them.
+Open the address it prints: that is the homepage. **Start a pattern** asks three questions (the FTC moment, and how your team writes code) and opens Studio with that pattern ready; Studio itself is at `/studio/`. New to haptics? **Help → Learn SIGNAL** walks you through a first pattern in about 90 seconds, in the real editor. SIGNAL Lab, the research page, is under **Help → Research**. Studio has no server and no accounts. Saved patterns stay in your browser, so use **Export JSON** to back them up or share them.
 
 ## Use SIGNAL Core
 

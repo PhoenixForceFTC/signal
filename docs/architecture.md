@@ -11,6 +11,17 @@ Studio  --writes-->  pattern JSON (/spec)  --read by-->  Core
    +--exports-->  a .java file with a Core Pattern
 ```
 
+Studio builds four static pages, with no server:
+
+| Page | File | Code |
+| --- | --- | --- |
+| Homepage | `studio/index.html` | `src/site/HomePage.tsx` |
+| Start, the first-visit set-up | `studio/start/index.html` | `src/site/StartPage.tsx`, `src/site/moments.ts` |
+| Studio | `studio/studio/index.html` | `src/App.tsx` and the rest |
+| SIGNAL Lab | `studio/lab.html` | `src/lab/` |
+
+The homepage and Start hand a choice to Studio in its address, such as `studio/?pattern=object-acquired&export=core`. `src/domain/handoff.ts` writes and reads it (only preset names and the two export targets; anything else is ignored), and Studio removes it from the address once read. The public pages load `src/site/site.css` on top of `styles.css`; Studio never loads it.
+
 SIGNAL Lab (`studio/lab.html`, `studio/src/lab/`) is a separate page for research and diagnostics: perception tests and local analysis. It reuses Studio's preview engine and the vocabulary, but nothing in the editor imports it, and it adds nothing to Core. See [research/lab.md](research/lab.md).
 
 The pattern specification in `/spec` is the contract between Studio and Core. Shared fixtures, expected results and preset files there are checked by both test suites. The FTC SDK export does not need Core, so teams can use Studio alone.

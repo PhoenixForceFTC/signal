@@ -23,7 +23,7 @@ Checked in Chromium with software WebGL: at every sample during playback, the ti
 
 ## Using it
 
-- **3D or 2D.** 3D is a PS5-style controller you can turn: drag to rotate, scroll or pinch to zoom, **Reset view** to go back. 2D is a light drawing from above showing the same values. The choice is remembered.
+- **3D or 2D.** 3D is a PS5-style controller you can turn: drag to rotate, scroll or pinch to zoom, **Reset view** to go back. 2D is a light drawing from above, traced from the 3D model's front view and coloured the same way, showing the same values. The choice is remembered.
 - **Falls back to 2D** by itself when the browser has no WebGL, when the 3D view fails to start, or when playback draws below about 20 frames a second for two seconds. A note says why. The editor always comes first.
 - **Reduced motion:** nothing shakes or ripples, the camera does not glide, and colour and the exact readouts carry the information.
 

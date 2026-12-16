@@ -23,6 +23,7 @@ import {
   type LearnAction,
 } from "./learn/lessons";
 import { changedSteps, describeChange } from "./domain/changes";
+import { readHandoff } from "./domain/handoff";
 import { createHistory, discardMerge, record, redo, undo, type History } from "./domain/history";
 import { coreRegisterLine, coreWhenLine, javaClassName, toCoreJava, toJava } from "./domain/java";
 import {
@@ -63,6 +64,11 @@ const SNAP_CHOICES = [
 
 const browserStorage = () => window.localStorage;
 const firstPattern = PRESETS[1] as Pattern;
+/**
+ * A pattern and export target chosen before Studio opened: on the homepage or in Start
+ * (`studio/?pattern=object-acquired&export=core`). Read once; unknown values are ignored.
+ */
+const handoff = typeof window === "undefined" ? { pattern: null, target: null } : readHandoff(window.location.search);
 const ADVANCED_KEY = "signal.studio.advanced";
 /** How long a message stays in the info line before the hints come back. */
 const MESSAGE_MS = 8000;
@@ -121,14 +127,17 @@ function saveFlag(key: string, on: boolean) {
 
 export function App() {
   const [library, setLibrary] = useState(() => loadPatterns(browserStorage));
-  const [history, setHistory] = useState<History<Doc>>(() =>
-    createHistory({ pattern: firstPattern, adjustments: NO_ADJUSTMENTS, source: { kind: "preset", pattern: firstPattern } }),
-  );
+  const [history, setHistory] = useState<History<Doc>>(() => {
+    const opening = handoff.pattern ?? firstPattern;
+    return createHistory({ pattern: opening, adjustments: NO_ADJUSTMENTS, source: { kind: "preset", pattern: opening } });
+  });
   const [selectedRaw, setSelected] = useState(0);
   const [separateMotors, setSeparateMotors] = useState(false);
   const [snapMs, setSnapMs] = useState(10);
-  const [exportTarget, setExportTarget] = useState<ExportTarget>("sdk");
-  const [message, setMessage] = useState(library.problem ?? "");
+  const [exportTarget, setExportTarget] = useState<ExportTarget>(handoff.target ?? "sdk");
+  const [message, setMessage] = useState(
+    library.problem ?? (handoff.pattern ? `Opened "${handoff.pattern.name}". Press Play or Space to feel it.` : ""),
+  );
   const [cue, setCue] = useState<Cue>({ n: 0, kind: "load", steps: [], from: null });
   // Where an Add button would put a new step, while it is pointed at.
   const [insertPreview, setInsertPreview] = useState<number | null>(null);
@@ -174,6 +183,13 @@ export function App() {
     const timer = window.setTimeout(() => setCopied(null), COPIED_MS);
     return () => window.clearTimeout(timer);
   }, [copied]);
+
+  // The handoff has been read: take it out of the address, so a reload opens Studio as usual
+  // and a copied link does not reset someone else's editor. The #learn part stays.
+  useEffect(() => {
+    if (window.location.search === "") return;
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+  }, []);
 
   useEffect(() => {
     if (message === "") return;
@@ -442,7 +458,9 @@ export function App() {
   return (
     <div className="app">
       <header className="masthead">
-        <Wordmark product="Studio" level={playing && activeStep >= 0 ? stepLevel(output.steps[activeStep]) : null} />
+        <a className="home-link" href="../" data-hint="SIGNAL's homepage.">
+          <Wordmark product="Studio" level={playing && activeStep >= 0 ? stepLevel(output.steps[activeStep]) : null} />
+        </a>
         <p className="tagline">Feel what your robot knows.</p>
         <p className="lamp" data-state={lamp}>
           <span className="lamp-light" aria-hidden="true" />

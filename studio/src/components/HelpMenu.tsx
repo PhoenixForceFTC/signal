@@ -63,7 +63,7 @@ export function HelpMenu({ learned, onLearn, onKeys, onHardware }: Props) {
           <span>Hardware support</span>
         </button>
         <p className="menu-heading legend">Research</p>
-        <a className="menu-link" href="./lab.html">
+        <a className="menu-link" href="../lab.html">
           <span>SIGNAL Lab</span>
           <span className="tag">Experimental</span>
         </a>

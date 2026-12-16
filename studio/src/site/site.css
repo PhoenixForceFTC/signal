@@ -1,0 +1,563 @@
+/*
+ * The public pages: the homepage and Start. Built on Studio's tokens and controls in styles.css,
+ * so the step into Studio looks like the same instrument. Pages to read, so headings are larger
+ * than in the editor. One orange, and it means live: the playing step, the playhead, the lamp.
+ *
+ * Motion follows docs/design/motion.md. Everything that arrives or moves on its own is written
+ * under html[data-motion="on"], which the page sets before its first render: with Motion off
+ * every page is complete and still.
+ */
+
+:root {
+  /* Arrivals: a fast start and a long settle. Controls keep Studio's --ease. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body { background: var(--surface); }
+a { color: var(--ink); text-underline-offset: 3px; }
+a:hover { color: var(--signal-text); }
+.button { text-decoration: none; }
+.button:hover { color: var(--ink); }
+.button.primary:hover { color: var(--surface); background: var(--ink-2); }
+
+.skip-link { position: absolute; left: var(--space-4); top: -100px; z-index: 70; background: var(--ink); color: var(--surface); padding: var(--space-2) var(--space-4); font: 500 12px var(--mono); }
+.skip-link:focus { top: var(--space-2); color: var(--surface); }
+
+/* ---------- Masthead and footer ---------- */
+.site-masthead { padding: var(--space-2) clamp(16px, 4vw, 48px); position: sticky; top: 0; z-index: 20; background: var(--surface); }
+.site-wordmark { text-decoration: none; color: var(--ink); min-height: 44px; }
+.site-wordmark:hover { color: var(--ink); }
+.site-wordmark span { color: var(--ink-muted); }
+.site-nav { display: flex; flex-wrap: wrap; gap: var(--space-6); margin-left: auto; font: 500 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.site-nav a { text-decoration: none; padding: 12px 0; }
+.site-nav a:hover { text-decoration: underline; }
+
+/* The Motion switch: a square knob in a frame, like a fader cap. Not a filled toggle button. */
+.motion-toggle, .motion-toggle:hover:enabled, .motion-toggle[aria-pressed="true"], .motion-toggle[aria-pressed="true"]:hover:enabled {
+  border: 0; background: none; color: var(--ink); padding: 0 2px; gap: 8px;
+}
+.motion-toggle:hover:enabled { text-decoration: underline; text-underline-offset: 3px; }
+.motion-toggle-box { position: relative; width: 24px; height: 14px; border: 1px solid var(--ink); flex: none; }
+.motion-toggle-box::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; background: var(--ink-muted);
+  transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.motion-toggle[aria-pressed="true"] .motion-toggle-box::after { transform: translateX(10px); background: var(--ink); }
+
+.site-footer {
+  display: flex; flex-wrap: wrap; gap: var(--space-6) 48px; align-items: flex-start;
+  border-top: 1px solid var(--ink); padding: var(--space-8) clamp(16px, 4vw, 48px) 48px;
+}
+.site-footer-who { display: grid; gap: var(--space-2); flex: 1 1 320px; max-width: 46em; font-size: 14px; color: var(--ink-2); }
+.site-footer-links { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); font: 500 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.stage-credit { font-size: 12px; color: var(--ink-muted); }
+.stage-credit a { color: inherit; }
+
+/* ---------- Shared type ---------- */
+.site-main, .start { max-width: 1344px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+.lede { font-size: 20px; line-height: 1.45; color: var(--ink-2); max-width: 34em; }
+.legend-number { color: var(--ink); }
+.mono { font-family: var(--mono); }
+
+/* Display lines that arrive word by word: each word rises inside its own mask. The mask is
+   padded so descenders and the accent's buzz are never clipped. */
+.words { display: inline; }
+.word-mask { display: inline-block; vertical-align: top; overflow: hidden; padding: 0 0.08em 0.2em; margin: 0 -0.08em -0.2em; }
+.word { display: inline-block; }
+
+/* ---------- Scope: a pattern drawn as in Studio ---------- */
+.scope { display: grid; gap: var(--space-2); }
+.scope-plot {
+  position: relative; height: 240px;
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+}
+.scope-grid span { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); }
+.scope-step { position: absolute; bottom: 0; background: var(--ink); box-shadow: inset -2px 0 0 var(--surface); transform-origin: bottom; }
+.scope-step[data-kind="pause"] { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--rule) 6px 7px); box-shadow: none; }
+/* Orange arrives at once and leaves slowly: a trail behind the playhead, never a blink. */
+.scope-step[data-kind="pulse"] { transition: background-color 520ms var(--ease); }
+.scope-step[data-kind="pulse"][data-active] { background: var(--signal); transition-duration: 30ms; }
+.scope-playhead { position: absolute; top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: var(--signal); box-shadow: 1px 0 0 var(--ink); }
+.scope-axis { position: relative; height: 16px; font-variant-numeric: tabular-nums; }
+.scope-axis span { position: absolute; top: 0; transform: translateX(-1px); }
+.scope-axis-end { right: 0; left: auto !important; transform: none !important; }
+
+/* ---------- Glyphs that play: a line crosses at the pattern's real speed when pointed at ---------- */
+.glyph-player { position: relative; display: block; max-width: 100%; height: 20px; }
+.glyph-player .pattern-glyph { display: block; width: 100%; height: 100%; }
+.glyph-sweep { position: absolute; top: -3px; bottom: -3px; left: 0; width: 2px; background: var(--surface); mix-blend-mode: difference; opacity: 0; pointer-events: none; }
+.glyph-playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--signal); box-shadow: 1px 0 0 var(--ink); }
+
+/* ---------- Spec list (title-block facts) ---------- */
+.spec { display: grid; border-top: 1px solid var(--ink); }
+.spec > div { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--space-4); padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.spec dt { font: 500 11px/1.9 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.spec dd { font-size: 15px; overflow-wrap: anywhere; }
+
+/* ---------- The controller stage (2D first, then 3D) ---------- */
+.stage { position: relative; width: 100%; height: 100%; }
+.stage-view { position: absolute; inset: 0; }
+.stage-2d, .stage-3d { position: absolute; inset: 0; transition: opacity 800ms var(--ease); }
+.stage-2d { display: grid; place-items: center; padding: 6% 14% 10%; }
+.stage-2d .controller-2d { max-height: 100%; }
+/* The scene dissolves into the paper at the stage's edges, so the floor never ends on a hard line. */
+.stage-3d { opacity: 0; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 7%, #000 88%, transparent); mask-composite: intersect; }
+.stage-3d canvas { display: block; }
+.stage[data-3d] .stage-3d { opacity: 1; }
+.stage[data-3d] .stage-2d { opacity: 0; }
+.stage-pins { position: absolute; inset: 0; pointer-events: none; }
+.stage-pin { position: absolute; top: 0; left: 0; }
+.stage-pin:not([data-placed]) { visibility: hidden; }
+.stage-pin::before { content: ""; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; background: var(--ink); }
+.stage-pin::after { content: ""; position: absolute; left: 0; top: 3px; width: 1px; height: 20px; background: var(--ink); }
+.stage-pin-label {
+  position: absolute; top: 23px; left: 0; transform: translateX(-50%); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px;
+  background: var(--surface); border: 1px solid var(--ink);
+  font: 500 11px/1.3 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; font-variant-numeric: tabular-nums;
+}
+.stage-pin[data-up]::after { top: auto; bottom: 3px; }
+.stage-pin[data-up] .stage-pin-label { top: auto; bottom: 23px; }
+.stage-pin-lamp { width: 7px; height: 7px; border: 1px solid var(--ink); transition: background-color 400ms var(--ease), border-color 400ms var(--ease); }
+.stage-pin[data-live] .stage-pin-lamp { background: var(--signal); border-color: var(--signal); transition-duration: 30ms; }
+
+/* ---------- Homepage ---------- */
+.hero {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px 64px; align-items: center;
+  padding: 64px 0; border-bottom: 1px solid var(--ink);
+}
+.hero-copy { display: grid; gap: var(--space-6); align-content: start; }
+.hero h1 { font-weight: 800; font-size: clamp(46px, 6vw, 84px); line-height: 0.96; letter-spacing: -0.04em; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.hero-actions .button { min-height: 52px; padding: 0 22px; font-size: 13px; }
+.hero-actions .duration { font-size: 12px; }
+.hero-note { font-size: 14px; color: var(--ink-muted); }
+.hero-figure { display: grid; gap: var(--space-3); min-width: 0; }
+.hero-figure-head { display: flex; justify-content: space-between; gap: var(--space-4); font-variant-numeric: tabular-nums; }
+.hero-stage { position: relative; aspect-ratio: 16 / 10; }
+.hero-figure .scope-plot { height: 112px; }
+.hero-figure-foot { display: flex; align-items: center; gap: var(--space-5); padding-top: var(--space-1); }
+.hero-figure-foot p { font-size: 14px; color: var(--ink-2); display: grid; gap: var(--space-1); }
+
+.site-section { padding: 80px 0; border-bottom: 1px solid var(--ink); display: grid; gap: var(--space-8); }
+.site-section h2, .closing h2, .how h2 { font-weight: 800; font-size: clamp(32px, 4vw, 44px); line-height: 1.05; letter-spacing: -0.03em; }
+.section-head { display: grid; gap: var(--space-4); align-content: start; max-width: 40em; }
+.section-head > p:not(.legend) { font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+.section-head.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-4); max-width: none; }
+.split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px 64px; }
+
+/* How it works: a band of surface-2, where muted text uses ink-2 to keep its contrast. */
+.how {
+  --ink-muted: var(--ink-2);
+  background: var(--surface-2); border-bottom: 1px solid var(--ink);
+  box-shadow: 0 0 0 100vmax var(--surface-2); clip-path: inset(0 -100vmax);
+  padding: 96px 0 48px;
+}
+.how-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 80px; }
+.how-head { grid-column: 1 / -1; margin-bottom: 40px; }
+.how-steps { grid-column: 1; grid-row: 2; }
+.how-step { display: grid; align-content: center; min-height: 74vh; padding: 48px 0; border-top: 1px solid var(--ink); }
+.how-step:last-child { min-height: 64vh; }
+.how-step-copy { display: grid; gap: var(--space-3); justify-items: start; max-width: 30em; }
+.how-number { font: 800 clamp(72px, 8vw, 128px)/0.86 var(--sans); letter-spacing: -0.06em; transition: color var(--slow) var(--ease); }
+.how-step .glyph { transition: color var(--slow) var(--ease); }
+.how-step h3 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.how-step-copy > p:last-child { font-size: 18px; line-height: 1.5; color: var(--ink-2); }
+/* On a wide screen the number and mark of the step on stage are ink; the others step back. */
+.how[data-wide] .how-step:not([data-current]) .how-number,
+.how[data-wide] .how-step:not([data-current]) .glyph { color: var(--rule); }
+.how-stage { grid-column: 2; grid-row: 2; position: sticky; top: max(88px, calc(50vh - 270px)); align-self: start; display: grid; gap: var(--space-3); margin-top: 48px; }
+.how-stage-frame { position: relative; height: 500px; border: 1px solid var(--ink); background: var(--surface); overflow: hidden; }
+.how-stage .how-diagram { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 360ms var(--ease), visibility 0s linear 360ms; }
+.how-stage .how-diagram[data-active] { opacity: 1; visibility: visible; transition: opacity 360ms var(--ease) 120ms; }
+.how-stage-foot { display: flex; justify-content: space-between; align-items: center; font-variant-numeric: tabular-nums; }
+.how-ticks { display: flex; gap: 6px; }
+.how-ticks span { width: 24px; height: 3px; background: var(--rule); transition: background-color var(--medium) var(--ease); }
+.how-ticks span[data-on] { background: var(--ink); }
+.how-inline { position: relative; height: 360px; margin-top: var(--space-6); border: 1px solid var(--ink); background: var(--surface); overflow: hidden; }
+.how-inline .how-diagram { position: absolute; inset: 0; }
+
+/* The diagrams are drawn on paper again, so muted text goes back to its paper value. */
+.how-diagram { display: grid; grid-template-rows: auto minmax(0, 1fr); --ink-muted: #6b6860; }
+.dg-head { display: flex; justify-content: space-between; gap: var(--space-3); padding: 12px 16px; border-bottom: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
+.dg-head span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-button {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 120px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--ink); background: var(--surface); font: 500 13px var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+  transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.dg-button[data-pressed] { transform: translateY(1px) scale(0.97); background: var(--rule); }
+.dg-button[data-done] { background: var(--ink); color: var(--surface); }
+
+.dg-choose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; padding: 28px 24px; align-content: center; }
+.dg-library { position: relative; border-top: 1px solid var(--ink); }
+.dg-library ul { position: relative; }
+.dg-library li { display: grid; grid-template-columns: minmax(0, 1fr) 72px; align-items: center; gap: var(--space-3); height: 44px; padding: 0 10px; border-bottom: 1px solid var(--rule); font-size: 14px; transition: color var(--fast) var(--ease); }
+.dg-library li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-library .pattern-glyph { width: 72px; height: 14px; transition: fill var(--fast) var(--ease); }
+.dg-library li[data-selected] { font-weight: 600; }
+.dg-selection {
+  position: absolute; left: 0; right: 0; top: 0; height: 44px; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--ink);
+  transform: translateY(calc(var(--row) * 44px)); transition: transform 260ms var(--ease-out), background-color var(--medium) var(--ease);
+}
+.dg-selection[data-pressed] { background: var(--ink); }
+.dg-selection[data-pressed] + ul li[data-selected] { color: var(--surface); }
+.dg-selection[data-pressed] + ul li[data-selected] .pattern-glyph { fill: var(--surface); }
+.dg-opened { display: grid; gap: var(--space-3); align-content: center; }
+.dg-bars { position: relative; height: 160px; border-bottom: 1px solid var(--ink); }
+.dg-bars span { position: absolute; bottom: 0; background: var(--ink); box-shadow: inset -2px 0 0 var(--surface); }
+
+.dg-timeline { display: grid; gap: var(--space-2); align-content: center; padding: 56px 28px 24px; }
+.dg-lane { position: relative; height: 210px; border-bottom: 1px solid var(--ink); background-image: linear-gradient(var(--rule) 1px, transparent 1px); background-size: 100% 25%; }
+.dg-step { position: absolute; bottom: 0; background: var(--ink); box-shadow: inset -2px 0 0 var(--surface); }
+.dg-step[data-held] { background: var(--ink-2); }
+.dg-handle { position: absolute; width: 14px; height: 14px; background: var(--surface); border: 2px solid var(--ink); }
+.dg-handle-top { top: -7px; left: 50%; margin-left: -7px; }
+.dg-handle-side { right: -7px; top: 50%; margin-top: -7px; }
+.dg-handle[data-held] { background: var(--ink); outline: 2px solid var(--surface); }
+.dg-readout {
+  position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  padding: 2px 6px; background: var(--ink); color: var(--surface);
+  font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; font-variant-numeric: tabular-nums;
+}
+.dg-axis { position: relative; height: 16px; font-variant-numeric: tabular-nums; }
+.dg-axis span { position: absolute; top: 0; transform: translateX(-1px); }
+
+.dg-experience { display: grid; gap: var(--space-5); align-content: center; padding: 24px 28px; }
+.dg-experience .scope-plot { height: 120px; }
+.dg-experience-foot { display: grid; grid-template-columns: auto minmax(0, 240px); justify-content: space-between; align-items: center; gap: var(--space-6); }
+.dg-experience .dg-button[data-playing] { background: var(--ink); color: var(--surface); }
+.dg-controller { aspect-ratio: 360 / 210; }
+
+.dg-export { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-4); padding: 24px 28px; }
+.dg-export pre { overflow: hidden; background: var(--surface-2); border: 1px solid var(--rule); padding: var(--space-4); font: 400 12.5px/1.65 var(--mono); white-space: pre; }
+.dg-export pre code { font-size: inherit; }
+.dg-caret { display: inline-block; width: 0.6em; height: 1.15em; margin-bottom: -0.2em; background: var(--ink); }
+.dg-export-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
+.dg-saved { font-size: 13px; color: var(--ink-2); opacity: 0; transform: translateY(6px); transition: opacity var(--slow) var(--ease-out), transform 700ms var(--ease-out); }
+.dg-saved[data-on] { opacity: 1; transform: none; }
+.dg-saved .mono { font-size: 12px; }
+
+.opmode { display: grid; gap: var(--space-6); align-content: start; min-width: 0; }
+.opmode pre, .start-code pre {
+  background: var(--surface-2); border: 1px solid var(--rule); padding: var(--space-5);
+  font: 400 14px/1.65 var(--mono); white-space: pre; overflow-x: auto;
+}
+.opmode pre code, .start-code pre code { font-size: inherit; }
+.code-line { display: block; }
+.opmode strong { font-weight: 500; background: var(--surface) linear-gradient(var(--ink), var(--ink)) no-repeat 0 100% / 100% 2px; outline: 1px solid var(--rule); }
+.code-muted { color: var(--ink-2); }
+
+.preset-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--space-6); }
+.preset-group { display: grid; align-content: start; }
+.preset-group h3 { padding-bottom: var(--space-2); border-bottom: 1px solid var(--ink); }
+.preset-row {
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: var(--space-3);
+  padding: 12px 0; min-height: 52px; border-bottom: 1px solid var(--rule); text-decoration: none;
+  transition: background-color var(--fast) var(--ease);
+}
+.preset-row:hover { background: var(--surface-2); color: var(--ink); }
+.preset-name { font-size: 15px; }
+.preset-glyph { grid-row: span 2; align-self: center; max-width: 100%; }
+.preset-ms { font: 400 11px var(--mono); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.preset-row:hover .preset-ms { color: var(--ink-2); }
+
+.evidence-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); padding-top: var(--space-2); }
+.table-scroll { min-width: 0; overflow-x: auto; }
+.site-table { font-size: 14px; }
+.site-table thead th { font: 500 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); border-top: 0; padding-bottom: var(--space-2); }
+.site-table tbody tr:first-child th, .site-table tbody tr:first-child td { border-top-color: var(--ink); }
+.site-table th, .site-table td { padding: 12px 16px 12px 0; }
+.site-table tbody th { width: 24%; }
+.site-table td:last-child { width: 30%; }
+.row-limits { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-muted); }
+
+.closing { display: grid; gap: 48px; padding: 96px 0; }
+.closing-band { display: grid; gap: var(--space-3); }
+.closing-band .scope-plot { height: 168px; }
+.closing-copy { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-6); }
+.closing h2 { font-size: clamp(36px, 5vw, 64px); }
+
+/* ---------- Start ---------- */
+.start-progress { display: flex; gap: var(--space-6); margin-left: auto; font: 500 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.start-progress li { display: flex; align-items: center; min-height: 44px; border-bottom: 2px solid transparent; transition: border-color var(--medium) var(--ease), color var(--medium) var(--ease); }
+.start-progress li[aria-current="step"] { color: var(--ink); border-bottom-color: var(--ink); }
+.start-progress li[data-done] { color: var(--ink-2); }
+.start-progress .legend-number { color: inherit; }
+.start-progress-link { font: inherit; letter-spacing: inherit; text-transform: inherit; min-height: 44px; color: var(--ink-2); }
+.site-skip { font: 500 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 12px 0; }
+
+.start {
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 48px 80px; align-items: start;
+  padding-top: 56px; padding-bottom: 96px; min-height: calc(100vh - 57px);
+}
+.start-question { display: grid; gap: var(--space-6); align-content: start; }
+.start-question h1 { font-weight: 800; font-size: clamp(36px, 4.5vw, 56px); line-height: 1; letter-spacing: -0.035em; outline: none; }
+.start-question .lede { font-size: 18px; }
+
+.choices { border: 0; padding: 0; margin: 0; min-width: 0; border-top: 1px solid var(--ink); }
+.choice {
+  position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: var(--space-4); align-items: center;
+  min-height: 60px; padding: 10px var(--space-3) 10px var(--space-2); border-bottom: 1px solid var(--rule); cursor: pointer;
+  transition: background-color var(--fast) var(--ease), box-shadow var(--medium) var(--ease-out);
+}
+.choice-tall { padding-top: var(--space-4); padding-bottom: var(--space-4); align-items: start; }
+.choice:hover { background: var(--surface-2); }
+.choice[data-checked] { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--ink); }
+.choice input {
+  appearance: none; width: 16px; height: 16px; margin: 0; border: 1px solid var(--ink); border-radius: 0; background: var(--surface); cursor: pointer;
+  display: grid; place-content: center;
+}
+.choice-tall input { margin-top: 3px; }
+.choice input::before { content: ""; width: 8px; height: 8px; background: var(--ink); transform: scale(0); transition: transform var(--fast) var(--ease); }
+.choice input:checked::before { transform: scale(1); }
+.choice input:focus-visible { outline: 2px solid var(--signal-text); outline-offset: 2px; }
+.choice-text { display: grid; gap: 2px; }
+.choice-name { font-size: 17px; font-weight: 600; }
+.choice-detail { font-size: 14px; color: var(--ink-2); }
+.choice-tall .choice-detail { max-width: 36em; line-height: 1.5; }
+.choice-glyph .glyph-player { height: 18px; }
+.start-hint { font-size: 14px; color: var(--ink-muted); }
+.start-code { display: grid; gap: var(--space-2); }
+.start-code-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); align-items: baseline; }
+.start-code-head code { font-size: 12px; color: var(--ink); }
+.start-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); padding-top: var(--space-2); }
+.start-actions .primary { min-height: 52px; padding: 0 22px; font-size: 13px; }
+.start-actions button:not(.primary) { min-height: 52px; }
+.start-next { display: grid; gap: var(--space-3); font-size: 15px; color: var(--ink-2); }
+.start-next .legend { display: inline-block; min-width: 10em; }
+.start-tour { font-size: 14px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: var(--space-4); }
+.start-tour .duration { font-size: 12px; }
+
+.start-preview {
+  container-type: inline-size;
+  position: sticky; top: 72px; display: grid; gap: var(--space-3);
+  border-top: 3px solid var(--ink); padding-top: var(--space-3);
+}
+.start-preview-head { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.start-stage { position: relative; height: min(40vh, 60cqi); min-height: 220px; }
+.start-title { display: grid; gap: var(--space-1); }
+.start-title-name { font-weight: 800; font-size: 32px; letter-spacing: -0.02em; line-height: 1.1; }
+.start-title-desc { font-size: 15px; color: var(--ink-2); min-height: 2.9em; }
+.start-preview .scope-plot { height: 104px; }
+.start-play { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); align-items: start; padding-top: var(--space-1); }
+/* Outlined: the question's Next is the page's one filled button. */
+.start-play .play { min-width: 120px; min-height: 52px; }
+.start-play-info { display: grid; gap: var(--space-2); justify-items: start; padding-top: 2px; }
+.start-output { display: flex; align-items: center; gap: var(--space-2); font: 500 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.start-output[data-state="live"] .lamp-light { background: var(--signal); border-color: var(--signal); }
+.start-output-note { font-size: 13px; color: var(--ink-muted); }
+
+/* ---------- Start's opening ---------- */
+.intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; }
+/* It covers the page while it plays, so clicks skip it rather than reach what can't be seen. */
+.intro:is([data-phase="lift"], [data-phase="skip"]) { pointer-events: none; }
+.intro::before { content: ""; position: absolute; inset: 0; background: var(--surface); transition: opacity 700ms var(--ease-out) 60ms; }
+.intro[data-phase="lift"]::before { opacity: 0; }
+.intro[data-phase="skip"] { opacity: 0; transition: opacity 280ms var(--ease); }
+.intro-stage { position: relative; display: grid; justify-items: center; gap: 28px; width: 100%; }
+.intro-legend { animation: intro-fade 700ms var(--ease-out) 120ms both; }
+.intro-glyph { position: relative; display: flex; align-items: center; gap: 10px; height: 120px; transition: transform 760ms var(--ease-out); }
+.intro-module {
+  width: 40px; height: calc(var(--h) * 120px); background: var(--ink);
+  animation: intro-rise 640ms var(--ease-out) calc(80ms + var(--i) * 70ms) both, intro-play 540ms var(--ease-out) calc(704ms + var(--i) * 135ms) forwards;
+}
+.intro-playhead { position: absolute; top: -18px; bottom: -18px; left: -1px; width: 2px; background: var(--signal); opacity: 0; animation: intro-sweep 650ms linear 650ms forwards; }
+.intro-rule { display: block; width: 100%; height: 1px; margin-top: -8px; background: var(--ink); transform-origin: left; animation: intro-draw 1000ms var(--ease-out) both; }
+.intro-line { font-size: 15px; color: var(--ink-2); animation: intro-fade 700ms var(--ease-out) 420ms both; }
+.intro-skip { position: absolute; right: clamp(16px, 4vw, 48px); bottom: 24px; animation: intro-fade 600ms var(--ease) 500ms both; }
+.intro-skip-tap { display: none; }
+@media (pointer: coarse) { .intro-skip-key { display: none; } .intro-skip-tap { display: inline; } }
+.intro :is(.intro-legend, .intro-rule, .intro-line, .intro-skip) { transition: opacity 240ms var(--ease); }
+.intro[data-phase="lift"] :is(.intro-legend, .intro-rule, .intro-line, .intro-skip) { opacity: 0; animation: none; }
+@keyframes intro-fade { from { opacity: 0; transform: translateY(8px); } }
+@keyframes intro-rise { from { transform: scaleY(0); } }
+@keyframes intro-play { from { background-color: var(--signal); scale: 1 1.16; } to { background-color: var(--ink); scale: 1 1; } }
+@keyframes intro-sweep { 0% { opacity: 1; translate: 0; } 95% { opacity: 1; translate: 240px; } 100% { opacity: 0; translate: 240px; } }
+@keyframes intro-draw { from { transform: scaleX(0); } }
+/* The masthead's glyph waits for the big one to land on it. */
+html[data-intro] .site-wordmark .glyph { opacity: 0; }
+
+/* ---------- Leaving: the paper closes over the page and names where it is going ---------- */
+.curtain {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--surface);
+  opacity: 0; visibility: hidden; transition: opacity 240ms var(--ease), visibility 0s linear 240ms;
+}
+.curtain[data-open] { opacity: 1; visibility: visible; transition: opacity 240ms var(--ease); }
+.curtain-mark { display: grid; justify-items: center; gap: var(--space-4); }
+.curtain-rule { display: block; width: 180px; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
+.curtain[data-open] .curtain-rule { transform: scaleX(1); transition: transform 460ms var(--ease-out) 60ms; }
+
+/* ---------- Motion. All of it stops with Motion off. ---------- */
+html[data-motion="on"] {
+  /* Homepage sections: arrive once, as they first come into view, then stay still. */
+  & .site-main [data-reveal] { transition: opacity 900ms var(--ease-out), transform 1100ms var(--ease-out); transition-delay: calc(min(var(--i, 0), 10) * 60ms); }
+  & .site-main [data-reveal]:not([data-inview]) { opacity: 0; transform: translateY(28px); }
+
+  /* The masthead glyph's modules rise once (homepage), and a hairline under it shows how far down the page you are. */
+  & .site-masthead[data-progress] .glyph rect { animation: module-rise 900ms var(--ease-out) both; }
+  & .site-masthead[data-progress] .glyph rect:nth-child(2) { animation-delay: 60ms; }
+  & .site-masthead[data-progress] .glyph rect:nth-child(3) { animation-delay: 120ms; }
+  & .site-masthead[data-progress] .glyph rect:nth-child(4) { animation-delay: 180ms; }
+  & .site-masthead[data-progress] .glyph rect:nth-child(5) { animation-delay: 240ms; }
+
+  /* Hero: the headline rises word by word, "Feel" buzzes once like a double tap, the rest follows. */
+  & .hero .word { animation: word-rise 1000ms var(--ease-out) both; animation-delay: calc(140ms + var(--i) * 70ms); }
+  & .hero .word[data-accent] { animation: word-rise 1000ms var(--ease-out) both, buzz 250ms linear 1500ms; animation-delay: calc(140ms + var(--i) * 70ms), 1500ms; }
+  & .hero-arrive { animation: arrive 1000ms var(--ease-out) both; animation-delay: calc(300ms + var(--i) * 80ms); }
+  & .hero-stage { animation: stage-arrive 1400ms var(--ease-out) 250ms both; }
+  & .hero .scope-step { animation: bar-rise 1100ms var(--ease-out) both; animation-delay: calc(650ms + var(--i) * 90ms); }
+
+  /* How it works: on a phone each diagram fades in with its step. */
+  & .how-inline .how-diagram { opacity: 0; transition: opacity 600ms var(--ease-out); }
+  & .how-inline .how-diagram[data-active] { opacity: 1; }
+
+  /* OpMode: the code writes itself in line by line; the class name is underlined as it lands. */
+  & .opmode .code-line { animation: arrive-x 700ms var(--ease-out) both; animation-play-state: paused; animation-delay: calc(300ms + var(--i) * 110ms); }
+  & .opmode[data-inview] .code-line { animation-play-state: running; }
+  & .opmode strong { background-size: 0% 2px; transition: background-size 900ms var(--ease-out) 900ms; }
+  & .opmode[data-inview] strong { background-size: 100% 2px; }
+
+  /* Presets: point at one and a line crosses its glyph at the pattern's real speed. */
+  & :is(.preset-row, .choice):is(:hover, :focus-visible, :focus-within) .glyph-sweep { animation: glyph-sweep var(--sweep-ms) linear; }
+
+  /* Evidence marks land after their rows. */
+  & .table-scroll .evidence-mark { transition: transform 600ms var(--ease-out); transition-delay: calc(400ms + var(--i, 0) * 70ms); }
+  & .table-scroll:not([data-inview]) .evidence-mark { transform: scale(0); }
+
+  /* Closing: Endgame's steps rise as the section arrives, then it plays once. */
+  & .closing:not([data-seen]) .scope-step { transform: scaleY(0); }
+  & .closing[data-seen] .scope-step { animation: bar-rise 1100ms var(--ease-out) both; animation-delay: calc(var(--i) * 140ms); }
+  & .closing:not([data-seen]) :is(.closing-copy, .closing-band > .legend) { opacity: 0; transform: translateY(20px); }
+  & .closing :is(.closing-copy, .closing-band > .legend) { transition: opacity 900ms var(--ease-out) 300ms, transform 1100ms var(--ease-out) 300ms; }
+
+  /* The 3D stage's labels appear once the controller has. */
+  & .stage[data-3d] .stage-pin[data-placed] { animation: fade 700ms var(--ease-out) 500ms both; }
+
+  /* Start: the question arrives word by word and row by row, after the opening if there is one. */
+  & .start [data-reveal] { animation: arrive 900ms var(--ease-out) both; animation-delay: calc(80ms + var(--i, 0) * 45ms); }
+  & .start .word { animation: word-rise 900ms var(--ease-out) both; animation-delay: calc(40ms + var(--i) * 55ms); }
+  & .start:not([data-ready]) :is([data-reveal], .word) { animation-play-state: paused; }
+  & .start-code .code-line { animation: arrive-x 600ms var(--ease-out) both; animation-delay: calc(120ms + var(--i) * 60ms); }
+  & .start-question[data-leaving] { opacity: 0; transform: translateY(-14px); transition: opacity 180ms var(--ease), transform 200ms var(--ease); }
+  & .start-progress li[aria-current="step"] { animation: underline 600ms var(--ease-out) both; }
+}
+
+@keyframes arrive { from { opacity: 0; transform: translateY(22px); } }
+@keyframes arrive-x { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes word-rise { from { transform: translateY(108%); } }
+@keyframes module-rise { from { transform: scaleY(0); } }
+@keyframes bar-rise { from { transform: scaleY(0); } }
+@keyframes stage-arrive { from { opacity: 0; transform: translateY(24px) scale(0.98); } }
+@keyframes underline { from { border-bottom-color: transparent; } }
+@keyframes glyph-sweep {
+  from { opacity: 1; left: 0; }
+  96% { opacity: 1; left: var(--sweep-to); }
+  to { opacity: 0; left: var(--sweep-to); }
+}
+/* A double tap: two 80 ms shivers 90 ms apart, as the Double tap preset plays. */
+@keyframes buzz {
+  0%, 32%, 68%, 100% { translate: 0; }
+  8% { translate: -2px 0; }
+  16% { translate: 2px 0; }
+  24% { translate: -1.5px 0; }
+  76% { translate: 2px 0; }
+  84% { translate: -2px 0; }
+  92% { translate: 1.5px 0; }
+}
+
+/* Scroll position as a hairline under the homepage masthead, where the browser can tie it to the scroll itself. */
+@supports (animation-timeline: scroll()) {
+  html[data-motion="on"] .site-masthead[data-progress]::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink);
+    transform-origin: 0 50%; animation: page-progress linear both; animation-timeline: scroll(root block);
+  }
+  @keyframes page-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+
+/* Printed, everything is simply there. */
+@media print {
+  [data-reveal], .word, .scope-step { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .intro, .curtain, .stage-3d, .stage-pins { display: none !important; }
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1100px) {
+  .site-masthead .site-wordmark span, .site-nav-wide { display: none; }
+  .site-nav { gap: var(--space-4); }
+  .hero, .split, .start, .how-inner { grid-template-columns: minmax(0, 1fr); }
+  .preset-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-6); }
+  .how { padding-top: 72px; }
+  .how-steps { grid-row: auto; }
+  .how-step { min-height: 0; padding: 40px 0 56px; }
+  .how-step:last-child { min-height: 0; }
+  .how-number { font-size: 72px; }
+  .start-preview { position: static; order: -1; }
+  .start { padding-top: var(--space-8); gap: var(--space-8); }
+  .start-stage { height: min(34vh, 46cqi); }
+}
+
+@media (max-width: 760px) {
+  .site-nav { display: none; }
+  .site-masthead .motion-toggle { margin-left: auto; }
+  .motion-toggle-state { display: none; }
+  .hero { padding: 40px 0 48px; gap: var(--space-6); }
+  .lede { font-size: 17px; }
+  .hero-actions .button { flex: 1 1 100%; }
+  .hero-stage { aspect-ratio: 4 / 3; margin: 0 -8px; }
+  .hero-figure .scope-plot { height: 88px; }
+  .hero-figure-foot { align-items: flex-start; }
+  .scope-plot { height: 180px; }
+  .site-section { padding: 56px 0; gap: var(--space-6); }
+  .preset-groups { grid-template-columns: minmax(0, 1fr); }
+  .how { padding: 56px 0 24px; }
+  .how-inline { height: 330px; }
+  .dg-choose { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: 16px; }
+  .dg-library li:nth-child(n + 5) { display: none; }
+  .dg-bars { height: 72px; }
+  .dg-timeline { padding: 52px 16px 16px; }
+  .dg-lane { height: 170px; }
+  .dg-experience, .dg-export { padding: 16px; }
+  .dg-export pre { font-size: 10.5px; padding: var(--space-3); }
+  .closing { padding: 64px 0; gap: var(--space-8); }
+  .closing-band .scope-plot { height: 112px; }
+  .closing .hero-actions { width: 100%; }
+  .site-table tbody th, .site-table td:last-child { width: auto; }
+
+  .site-masthead { position: static; column-gap: var(--space-4); }
+  .site-masthead[data-progress]::after { display: none; }
+  /* Start on a phone: the name and Skip on one row, the steps and Motion on the next, at any width. */
+  .site-masthead:has(.start-progress) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+    grid-template-areas: "mark . skip" "steps steps motion";
+  }
+  .site-masthead:has(.start-progress) .site-wordmark { grid-area: mark; }
+  .site-masthead:has(.start-progress) .site-skip { grid-area: skip; margin-left: 0; }
+  .start-progress { grid-area: steps; margin-left: 0; gap: var(--space-4); font-size: 11px; }
+  .site-masthead:has(.start-progress) .motion-toggle { grid-area: motion; margin-left: 0; }
+  .start { padding-top: var(--space-4); gap: var(--space-6); }
+  /* On a phone the preview is a compact strip above the question: the stage, then name and Play, then the scope. */
+  .start-preview {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "stage stage" "title play" "scope scope";
+    gap: var(--space-2) var(--space-4); padding-top: var(--space-2); border-top-width: 2px;
+  }
+  .start-preview-head, .start-title-desc, .start-play-info { display: none; }
+  .start-stage { grid-area: stage; height: 150px; min-height: 0; margin: 0 -8px; }
+  .start-title { grid-area: title; align-self: center; }
+  .start-title-name { font-size: 22px; }
+  .start-preview .scope { grid-area: scope; }
+  .start-preview .scope-plot { height: 56px; }
+  .start-play { grid-area: play; display: flex; padding: 0; }
+  .start-play .play { min-width: 96px; min-height: 44px; }
+  .choice { grid-template-columns: 20px minmax(0, 1fr) 56px; gap: var(--space-3); }
+  .choice-glyph .glyph-player { width: 56px !important; }
+  .start-actions > * { flex: 1 1 auto; }
+  .start-next .legend { display: block; }
+  .spec > div { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* The evidence table needs the room more than its introduction does. */
+@media (min-width: 1101px) {
+  #checked.split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+}

@@ -1,6 +1,6 @@
 # Landing page direction (prepared for Phase 006)
 
-There is no public landing page yet. This is its direction, so Phase 006 can build it from parts that already exist. The mockups (desktop, phone, shared components) are on the design canvas "SIGNAL landing page direction" (https://claude.ai/artifact/NLDqKzncF1JWGvttErPHwK, private to the team until shared).
+**Built (December 2026):** the homepage is `studio/index.html` (`src/site/HomePage.tsx`) and Studio moved to `studio/studio/`. A first-visit set-up, **Start** (`studio/start/`, `src/site/StartPage.tsx`), was added; see "As built" at the end. This is the direction it was built from. The mockups (desktop, phone, shared components) are on the design canvas "SIGNAL landing page direction" (https://claude.ai/artifact/NLDqKzncF1JWGvttErPHwK, private to the team until shared).
 
 ## Job
 
@@ -40,3 +40,17 @@ Say what SIGNAL is in one screen and get an FTC student into Studio. Studio is t
 | Spatial or timeline hero | `spatial/useLoopingPlayback.ts` exists for exactly this, with `Controller2D` as the light version |
 
 Open questions for Phase 006: where the page is hosted (GitHub Pages next to Studio is simplest), and whether to show the 3D controller (943 KB) or the 2D one on the page.
+
+## As built
+
+What differs from the structure above, and why:
+
+- **Start, a three-question set-up.** *Start a pattern →* leads to `start/`: 01 the FTC moment ("The intake grabs a game piece"), which plays its preset as it is picked; 02 how the team writes code (plain FTC SDK or SIGNAL Core), with the OpMode lines it will need; 03 a summary, then **Open Studio with *pattern* →**, which opens Studio with that preset and export target (`domain/handoff.ts`). Every screen has *Skip to Studio*, nothing is stored, and the guided tour (SIGNAL Learn) is offered at the end for anyone new.
+- **One filled button.** The hero and closing use *Start a pattern →* as the filled button, since it leads into Studio with a pattern ready. *Open Studio* is the outlined route for people who know the way, in the masthead and the closing.
+- **The hero figure** is drawn from the real preset (`PatternScope` in `src/site/Site.tsx`) and shows Studio's 3D controller (`src/site/stage/`), which loads after the page with the 2D controller shown first. It plays *Object acquired* three times, then rests with a Play/Stop button. This answers the 3D-or-2D question above.
+- **Motion** follows [motion.md](motion.md): a one-time opening on Start, word-by-word headlines, a sticky *How it works* whose four diagrams play as each step arrives, presets that play when hovered, and an *Endgame* closing. **Motion** in the masthead turns all of it off and is remembered; it starts off under reduced motion. Grip colour is tested against WCAG's three-flash limit (`src/site/motion.test.ts`).
+- **The model credit** ("PS5 Controller" by Taohid Animation, CC BY 4.0) is in the footer of both pages, as the licence requires.
+- **The patterns and the evidence table** come from `PRESET_GROUPS` and `preview/support.ts`, so they change when those do. Each pattern links into Studio with that preset open.
+- **Studio's wordmark** now links back to the homepage.
+
+Checked in Chromium at 1440 and 390 px with scripted clicks: every link, the Start flow end to end, and the handoff into Studio (pattern, export target, address cleaned). The motion pass was checked the same way at 1440, 700 and 390 px: Start's opening and its hand-off to the page, the camera angles per step, the leave curtain, all four *How it works* diagrams, the hero's three plays and rest, and Motion off (everything visible and still, except the 2D drawing fading to 3D). Not checked: real phones, Safari and Firefox, a slow GPU (the 2D fallback was not triggered), screen readers, or any first-time visitor using it.
