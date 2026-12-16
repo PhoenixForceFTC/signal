@@ -151,6 +151,7 @@ export function LabApp() {
   if (running) {
     return (
       <main className="lab">
+        <h1 className="visually-hidden">SIGNAL Lab trial</h1>
         <TrialRunner
           kind={running.session.kind}
           plan={running.plan}
@@ -176,6 +177,7 @@ export function LabApp() {
       </header>
 
       <main className="lab">
+        <h1 className="visually-hidden">SIGNAL Lab</h1>
         <aside className="lab-notice" aria-label="Before you test">
           <p>
             <span className="legend legend-ink">Before testing anyone</span>

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EvidenceTag } from "../components/Brand";
+import { ControllerHelp } from "../components/ControllerHelp";
 import { studioHref, type HandoffTarget } from "../domain/handoff";
 import { coreRegisterLine, coreWhenLine, javaClassName } from "../domain/java";
 import { totalDurationMs } from "../domain/pattern";
@@ -8,7 +9,7 @@ import { OUTPUT_INFO } from "../preview/capabilities";
 import { usePreview } from "../preview/usePreview";
 import { channelState } from "../spatial/channels";
 import { MOMENTS, type Moment } from "./moments";
-import { GlyphPlayer, LeaveCurtain, MotionToggle, PatternScope, SiteFooter, SiteMasthead, useLeave, Words } from "./Site";
+import { GlyphPlayer, MotionToggle, PatternScope, SiteFooter, SiteMasthead } from "./Site";
 import { StageView } from "./stage/StageView";
 import type { StageAngle } from "./stage/Stage3D";
 import { introWanted, StartIntro } from "./StartIntro";
@@ -29,7 +30,7 @@ const TARGETS: readonly { id: HandoffTarget; name: string; text: string; needs: 
   {
     id: "sdk",
     name: "Plain FTC SDK",
-    text: "One Java file, no library. Call it when something happens. The simplest way, and right for most teams.",
+    text: "One Java file and no library. You call it when something happens. Most teams should pick this.",
     needs: "FTC SDK 7 or newer",
   },
   {
@@ -63,9 +64,6 @@ function codeFor({ pattern, condition }: Moment, target: HandoffTarget): string 
   ].join("\n");
 }
 
-/** Numbers a run of arriving elements for the CSS stagger. */
-const nth = (index: number) => ({ "--i": index }) as CSSProperties;
-
 /**
  * Start: a three-question set-up for a first visit. It asks in FTC terms (what happens on the
  * field, how the team writes code), plays the pattern as soon as it is picked, and opens
@@ -73,7 +71,7 @@ const nth = (index: number) => ({ "--i": index }) as CSSProperties;
  * way straight into Studio, so it never stands between anyone and the editor.
  *
  * Motion: a short opening once per session, a camera move to a new angle for each question,
- * and questions that leave and arrive. All of it follows the Motion setting. See
+ * and a quick fade between questions. All of it follows the Motion setting. See
  * docs/design/motion.md.
  */
 export function StartPage() {
@@ -83,7 +81,6 @@ export function StartPage() {
   const [intro, setIntro] = useState<"playing" | "lifted" | "done" | "off">(() => (introWanted(motionOn()) ? "playing" : "off"));
   const [changing, setChanging] = useState(false);
   const motion = useMotion();
-  const leave = useLeave(motion);
   const preview = usePreview();
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -129,12 +126,12 @@ export function StartPage() {
       setStep(next);
       return;
     }
-    // The question leaves, then the next one arrives as the camera moves.
+    // The question fades out, then the next one fades in as the camera moves.
     setChanging(true);
     window.setTimeout(() => {
       setChanging(false);
       setStep(next);
-    }, 200);
+    }, 120);
   }
 
   const angle = STEPS[index]?.angle ?? "hero";
@@ -162,8 +159,8 @@ export function StartPage() {
           ))}
         </ol>
         <MotionToggle />
-        <a className="site-skip" href={STUDIO} onClick={leave.follow("Studio")}>
-          Skip to Studio →
+        <a className="site-skip" href={STUDIO}>
+          Skip to Studio
         </a>
       </SiteMasthead>
 
@@ -171,21 +168,21 @@ export function StartPage() {
         <div className="start-question" key={step} data-leaving={changing || undefined}>
           {step === "moment" && (
             <>
-              <p className="legend" data-reveal="" style={nth(0)}>
+              <p className="legend">
                 <span className="legend-number">01</span> of 03 · The moment
               </p>
               <h1 ref={heading} tabIndex={-1}>
-                <Words text="What should your driver feel?" />
+                What should your driver feel?
               </h1>
-              <p className="lede" data-reveal="" style={nth(3)}>
+              <p className="lede">
                 Pick what happens on the field. Each one has a pattern built for it, and it plays as you pick.
               </p>
               <fieldset className="choices">
                 <legend className="visually-hidden">The moment</legend>
-                {MOMENTS.map((m, i) => {
+                {MOMENTS.map((m) => {
                   const checked = m.id === moment.id;
                   return (
-                    <label key={m.id} className="choice" data-checked={checked || undefined} data-reveal="" style={nth(4 + i)}>
+                    <label key={m.id} className="choice" data-checked={checked || undefined}>
                       <input type="radio" name="moment" value={m.id} checked={checked} onChange={() => choose(m)} />
                       <span className="choice-text">
                         <span className="choice-name">{m.label}</span>
@@ -198,7 +195,7 @@ export function StartPage() {
                   );
                 })}
               </fieldset>
-              <div className="start-actions" data-reveal="" style={nth(13)}>
+              <div className="start-actions">
                 <button type="button" className="primary" onClick={() => go("code")}>
                   Next: your code →
                 </button>
@@ -208,24 +205,24 @@ export function StartPage() {
 
           {step === "code" && (
             <>
-              <p className="legend" data-reveal="" style={nth(0)}>
+              <p className="legend">
                 <span className="legend-number">02</span> of 03 · Your code
               </p>
               <h1 ref={heading} tabIndex={-1}>
-                <Words text="How does your team write robot code?" />
+                How does your team write robot code?
               </h1>
-              <p className="lede" data-reveal="" style={nth(4)}>
+              <p className="lede">
                 This decides what Studio exports. You can change it later in Studio's Export rail.
               </p>
               <fieldset className="choices">
                 <legend className="visually-hidden">Export target</legend>
-                {TARGETS.map((t, i) => (
+                {TARGETS.map((t) => (
                   <label
                     key={t.id}
                     className="choice choice-tall"
                     data-checked={t.id === target || undefined}
-                    data-reveal=""
-                    style={nth(5 + i)}
+                   
+                   
                   >
                     <input type="radio" name="target" value={t.id} checked={t.id === target} onChange={() => setTarget(t.id)} />
                     <span className="choice-text">
@@ -235,10 +232,10 @@ export function StartPage() {
                   </label>
                 ))}
               </fieldset>
-              <p className="start-hint" data-reveal="" style={nth(7)}>
+              <p className="start-hint">
                 Not sure? Choose Plain FTC SDK.
               </p>
-              <figure className="start-code" data-reveal="" style={nth(8)}>
+              <figure className="start-code">
                 <figcaption className="start-code-head">
                   <span className="legend">What goes in your OpMode</span>
                   <span className="start-hint">
@@ -246,19 +243,10 @@ export function StartPage() {
                   </span>
                 </figcaption>
                 <pre>
-                  {/* Keyed by target, so switching it writes the new code in, line by line. */}
-                  <code key={target} className="code-lines">
-                    {codeFor(moment, target)
-                      .split("\n")
-                      .map((line, i) => (
-                        <span key={i} className="code-line" style={nth(i)}>
-                          {line || " "}
-                        </span>
-                      ))}
-                  </code>
+                  <code>{codeFor(moment, target)}</code>
                 </pre>
               </figure>
-              <div className="start-actions" data-reveal="" style={nth(9)}>
+              <div className="start-actions">
                 <button type="button" onClick={() => go("moment")}>
                   ← Back
                 </button>
@@ -271,16 +259,17 @@ export function StartPage() {
 
           {step === "open" && (
             <>
-              <p className="legend" data-reveal="" style={nth(0)}>
+              <p className="legend">
                 <span className="legend-number">03</span> of 03 · Ready
               </p>
               <h1 ref={heading} tabIndex={-1}>
-                <Words text={`${pattern.name} is ready to shape.`} />
+                Welcome to SIGNAL!
               </h1>
-              <p className="lede" data-reveal="" style={nth(4)}>
-                Studio opens with it loaded. Make it yours, feel it, then copy the Java.
+              <p className="lede">
+                Your first pattern, {pattern.name}, is ready to shape. Studio opens with it loaded: change it, feel it, then
+                copy the Java. Your driver will thank you.
               </p>
-              <dl className="spec" data-reveal="" style={nth(5)}>
+              <dl className="spec">
                 <div>
                   <dt>Moment</dt>
                   <dd>{moment.label}</dd>
@@ -301,28 +290,28 @@ export function StartPage() {
                 </div>
               </dl>
               <ol className="start-next">
-                <li data-reveal="" style={nth(6)}>
+                <li>
                   <span className="legend legend-ink">02 Customize</span> Drag a step's top edge for strength, its right edge for
                   length.
                 </li>
-                <li data-reveal="" style={nth(7)}>
+                <li>
                   <span className="legend legend-ink">03 Experience</span> Press Play, or Space.
                 </li>
-                <li data-reveal="" style={nth(8)}>
+                <li>
                   <span className="legend legend-ink">04 Export</span> Copy Java, and save it in TeamCode.
                 </li>
               </ol>
-              <div className="start-actions" data-reveal="" style={nth(9)}>
+              <div className="start-actions">
                 <button type="button" onClick={() => go("code")}>
                   ← Back
                 </button>
-                <a className="button primary start-open" href={studio} onClick={leave.follow("Studio")}>
-                  Open Studio with {pattern.name} →
+                <a className="button primary start-open" href={studio}>
+                  Open Studio with {pattern.name}
                 </a>
               </div>
-              <p className="start-tour" data-reveal="" style={nth(10)}>
+              <p className="start-tour">
                 Never used SIGNAL before?{" "}
-                <a href={studioHref(STUDIO, { target, learn: true })} onClick={leave.follow("the guided tour")}>
+                <a href={studioHref(STUDIO, { target, learn: true })}>
                   Take the guided tour instead (<span className="duration">90 s</span>)
                 </a>
                 . It builds Object acquired step by step in the real editor.
@@ -370,6 +359,10 @@ export function StartPage() {
               <EvidenceTag evidence="simulated">The controller on screen is a simulation</EvidenceTag>
             </div>
           </div>
+          <details className="start-help">
+            <summary>How do I connect a controller?</summary>
+            <ControllerHelp level={2} />
+          </details>
         </aside>
       </main>
 
@@ -377,7 +370,6 @@ export function StartPage() {
       {(intro === "playing" || intro === "lifted") && (
         <StartIntro onLift={() => setIntro((now) => (now === "playing" ? "lifted" : now))} onDone={() => setIntro("done")} />
       )}
-      <LeaveCurtain to={leave.leaving?.to ?? null} />
     </>
   );
 }

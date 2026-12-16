@@ -35,7 +35,7 @@ Say what SIGNAL is in one screen and get an FTC student into Studio. Studio is t
 | Wordmark, Tag, EvidenceTag | `studio/src/components/Brand.tsx` |
 | Glyph, bit tags | `studio/src/components/Glyphs.tsx` |
 | Buttons, labels, spec table, status chips, logo | the 10100 Labs design system components (`Labs10100.*`) |
-| Tokens and type | `studio/src/styles.css` (Paper theme), Manrope and JetBrains Mono, self-hosted |
+| Tokens and type | `studio/src/styles.css` (Paper theme), Manrope and Roboto Mono, self-hosted |
 | Evidence rows | `studio/src/preview/support.ts` |
 | Spatial or timeline hero | `spatial/useLoopingPlayback.ts` exists for exactly this, with `Controller2D` as the light version |
 
@@ -53,4 +53,4 @@ What differs from the structure above, and why:
 - **The patterns and the evidence table** come from `PRESET_GROUPS` and `preview/support.ts`, so they change when those do. Each pattern links into Studio with that preset open.
 - **Studio's wordmark** now links back to the homepage.
 
-Checked in Chromium at 1440 and 390 px with scripted clicks: every link, the Start flow end to end, and the handoff into Studio (pattern, export target, address cleaned). The motion pass was checked the same way at 1440, 700 and 390 px: Start's opening and its hand-off to the page, the camera angles per step, the leave curtain, all four *How it works* diagrams, the hero's three plays and rest, and Motion off (everything visible and still, except the 2D drawing fading to 3D). Not checked: real phones, Safari and Firefox, a slow GPU (the 2D fallback was not triggered), screen readers, or any first-time visitor using it.
+Checked in Chromium at 1440 and 390 px with scripted clicks: every link, the Start flow end to end, and the handoff into Studio (pattern, export target, address cleaned). The motion pass was checked the same way at 1440, 700 and 390 px: Start's opening and its hand-off to the page, the camera angles per step, all four *How it works* diagrams, the hero's three plays and rest, and Motion off (everything visible and still, except the 2D drawing fading to 3D). Not checked: real phones, Safari and Firefox, a slow GPU (the 2D fallback was not triggered), screen readers, or any first-time visitor using it.

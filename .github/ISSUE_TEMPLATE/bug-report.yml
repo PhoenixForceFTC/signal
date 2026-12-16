@@ -1,0 +1,34 @@
+name: Bug report
+description: Something in Studio, SIGNAL Core or the docs doesn't work as it says.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where?
+      options:
+        - Studio (the pattern editor)
+        - The homepage or Start
+        - Exported Java
+        - SIGNAL Core
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: |
+        1. Open Studio
+        2. ...
+  - type: input
+    id: setup
+    attributes:
+      label: Browser and computer, or FTC SDK version
+      placeholder: e.g. Chrome on macOS, or FTC SDK 12.0.0

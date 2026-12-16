@@ -15,8 +15,8 @@ OnBot Java and Blocks have not been tried.
 
 ## Steps
 
-1. Get the SIGNAL repository: clone it, or download it as a ZIP from GitHub.
-2. Copy the folder `core/src/main/java/org/labs10100` into your project's `TeamCode/src/main/java/org/`. You should end up with:
+1. Download `signal-core-<version>.zip` from the [Releases page](https://github.com/PhoenixForceFTC/signal/releases).
+2. Unzip it into your project's `TeamCode/src/main/java/`. It holds one folder, `org/labs10100`, which lands beside your own code. (Or clone the repository and copy `core/src/main/java/org/labs10100` into `TeamCode/src/main/java/org/`.) You should end up with:
 
    ```
    TeamCode/src/main/java/
@@ -53,7 +53,7 @@ waitForStart();
 try {
     while (opModeIsActive()) {
         // ... your existing code ...
-        signal.when(acquired, intake.hasArtifact());
+        signal.when(acquired, intake.hasGamePiece());
         signal.update();
     }
 } finally {
@@ -73,7 +73,7 @@ private Event acquired;
 }
 
 @Override public void loop() {
-    signal.when(acquired, intake.hasArtifact());
+    signal.when(acquired, intake.hasGamePiece());
     signal.update();
 }
 
@@ -84,6 +84,6 @@ private Event acquired;
 
 The SDK skips `stop()` if `loop()` throws. The pattern that was playing then ends by itself, within its length.
 
-`intake.hasArtifact()` stands for any `boolean` your code already has: a sensor reading, a state machine state, a timer check. SIGNAL does not need to know about your hardware.
+`intake.hasGamePiece()` stands for any `boolean` your code already has: a sensor reading, a state machine state, a timer check. SIGNAL does not need to know about your hardware.
 
 Next: the [API reference](api.md), or [using patterns from Studio](studio-to-core.md).

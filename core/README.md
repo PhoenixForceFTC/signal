@@ -12,9 +12,9 @@ Event jammed = signal.register("jammed", Patterns.MECHANISM_JAMMED).priority(Pri
 waitForStart();
 try {
     while (opModeIsActive()) {
-        signal.when(acquired, intake.hasArtifact()); // plays once, when it becomes true
+        signal.when(acquired, intake.hasGamePiece()); // plays once, when it becomes true
         signal.when(jammed, intake.isJammed());
-        signal.update();                             // once per loop, never blocks
+        signal.update();                              // once per loop, never blocks
     }
 } finally {
     signal.shutdown();

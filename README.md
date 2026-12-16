@@ -3,6 +3,8 @@ An open-source haptic feedback toolkit for FTC. Design, customize, and integrate
 
 **Feel what your robot knows.**
 
+**Try it:** [phoenixforceftc.github.io/signal](https://phoenixforceftc.github.io/signal/). Nothing to install, no account.
+
 Drivers watch the field, not the Driver Station screen. A controller that rumbles differently for "target locked" and "endgame" tells them what the robot knows without making them look away. SIGNAL aims to make that easy for every FTC team, whatever their programming experience.
 
 SIGNAL is LAB–001 from 10100 Labs, an initiative of FTC Team 10100, Phoenix Force.
@@ -47,11 +49,11 @@ SIGNAL Core plays the right pattern when something happens, with priorities and 
 Signal signal = new Signal(gamepad1);
 signal.register("acquired", Patterns.DOUBLE_TAP);
 // every loop:
-signal.when("acquired", intake.hasArtifact());
+signal.when("acquired", intake.hasGamePiece());
 signal.update();
 ```
 
-See [core/README.md](core/README.md) and the [installation guide](docs/core/installation.md).
+Download it from the [Releases page](https://github.com/PhoenixForceFTC/signal/releases) and see [core/README.md](core/README.md) and the [installation guide](docs/core/installation.md).
 
 ## Put a pattern on your robot
 
@@ -99,8 +101,10 @@ npm run build
 ./gradlew check
 ```
 
-GitHub Actions runs all of these on every pull request.
+GitHub Actions runs all of these on every pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a problem or propose a change, and [CHANGELOG.md](CHANGELOG.md) lists what each release changed.
 
 ## License
 
 [MIT](LICENSE)
+
+SIGNAL is not affiliated with or endorsed by *FIRST*®. *FIRST*® Tech Challenge is a registered trademark of *FIRST*.

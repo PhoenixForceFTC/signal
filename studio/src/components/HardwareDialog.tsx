@@ -1,6 +1,7 @@
 import type { Ref } from "react";
 import { PREVIEW_SUPPORT, ROBOT_SUPPORT, type SupportRow } from "../preview/support";
 import { EvidenceTag } from "./Brand";
+import { ControllerHelp } from "./ControllerHelp";
 
 /**
  * Hardware support: where SIGNAL works and how far each part has been checked. Honest by
@@ -23,6 +24,10 @@ export function HardwareDialog({ dialogRef }: { dialogRef: Ref<HTMLDialogElement
       <p className="note">
         Nothing has been felt on a physical controller or robot yet. Each row says how far it has been checked.
       </p>
+      <details className="support-connect">
+        <summary className="legend legend-ink">How do I connect a controller?</summary>
+        <ControllerHelp level={3} />
+      </details>
       <SupportTable caption="Previewing in Studio" rows={PREVIEW_SUPPORT} />
       <SupportTable caption="On the robot" rows={ROBOT_SUPPORT} />
       <p className="support-key" aria-hidden="true">

@@ -162,3 +162,6 @@ core/build/
 
 # Local screenshot dumps from AI sessions (curated ones live in docs/design/audit/)
 Claude outputs/
+
+# Local Claude Code session config (launch.json for previews). Not part of SIGNAL.
+/signal/

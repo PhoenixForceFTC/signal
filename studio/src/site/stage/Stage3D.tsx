@@ -3,6 +3,7 @@ import { use, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import modelUrl from "../../spatial/assets/controller.glb?url";
 import { RIPPLE_INTERVAL_MS, ripplesDue, type ChannelState } from "../../spatial/channels";
 import { easeInOutCubic, easeOutExpo, follow, lerp } from "../motion";
@@ -82,7 +83,7 @@ let modelPromise: Promise<Model> | null = null;
 
 /** Starts the model download, once per page. Also called early, to overlap with the page's own arrival. */
 export function preloadModel(): Promise<Model> {
-  modelPromise ??= new GLTFLoader().loadAsync(modelUrl).then((gltf) => {
+  modelPromise ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl).then((gltf) => {
     const part = (name: keyof Model) => {
       const mesh = gltf.scene.getObjectByName(name);
       if (!(mesh instanceof THREE.Mesh)) throw new Error(`The controller model has no "${name}" part.`);

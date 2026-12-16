@@ -123,41 +123,6 @@ export function useMedia(query: string): boolean {
 }
 
 /**
- * Marks every `[data-reveal]` element under `root` with `data-inview` the first time it comes
- * into view, so its CSS arrival runs once. Elements added later (a new step in Start) are
- * picked up too. `enabled` holds everything back, for example while Start's opening plays.
- */
-export function useRevealAll(root: RefObject<HTMLElement | null>, enabled = true) {
-  useEffect(() => {
-    const container = root.current;
-    if (!container || !enabled) return;
-    const reveal = (element: Element) => element.setAttribute("data-inview", "");
-    if (typeof IntersectionObserver === "undefined") {
-      container.querySelectorAll("[data-reveal]").forEach(reveal);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          reveal(entry.target);
-          observer.unobserve(entry.target);
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.01 },
-    );
-    const watch = () => container.querySelectorAll("[data-reveal]:not([data-inview])").forEach((element) => observer.observe(element));
-    watch();
-    const mutations = new MutationObserver(watch);
-    mutations.observe(container, { childList: true, subtree: true });
-    return () => {
-      observer.disconnect();
-      mutations.disconnect();
-    };
-  }, [root, enabled]);
-}
-
-/**
  * How far an element has travelled through the viewport: 0 when its top meets the bottom of the
  * screen, 1 when its bottom meets the top. Scroll-linked, so the visitor is always in control.
  */

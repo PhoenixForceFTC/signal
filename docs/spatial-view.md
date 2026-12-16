@@ -40,7 +40,7 @@ Checked in Chromium with software WebGL: at every sample during playback, the ti
 | `useLoopingPlayback.ts` | A looping playhead for showing the view outside Studio, without the preview engine |
 
 - **Isolated.** The module reads the played pattern, the playhead and the selected step, and changes nothing. Removing the panel from `App.tsx` removes it entirely.
-- **Lazy.** three.js, React Three Fiber and three's glTF loader are only in the `ControllerScene` chunk, about 260 KB gzipped, and the model is another 1.2 MB (about 700 KB gzipped). Both download the first time someone opens the 3D view; the 2D drawing shows until they have. The editor's own bundle grew by about 8 KB for the panel and the 2D drawing.
+- **Lazy.** three.js, React Three Fiber and three's glTF loader are only in the `ControllerScene` chunk, about 260 KB gzipped, and the model is another 430 KB (about 290 KB gzipped), meshopt-compressed by `studio/scripts/compress-model.mjs` and unpacked by three's own decoder. Both download the first time someone opens the 3D view; the 2D drawing shows until they have. The editor's own bundle grew by about 8 KB for the panel and the 2D drawing.
 - **Rendering on demand.** When stopped, the scene draws only when something changes (turning it, a new step). It draws every frame only while playing.
 - **Grip zones.** Each grip's lower half is a zone, weighted per vertex when the model loads (`gripWeights`), and the shell's material mixes it toward that motor's colour on the GPU. Only two colours change per frame. The controller as a whole shakes, each motor adding its own rate and reach.
 

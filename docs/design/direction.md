@@ -58,7 +58,7 @@ Info line 32  what's under the pointer .........................................
 ## Rules
 
 - **One orange.** At rest there's nothing orange. While playing, the active step, the playhead and the lamp are signal. Copy Java is ink. Errors and the keyboard focus ring use `signal-text` (5.07:1 on paper), because signal orange itself is 2.87:1, under the 3:1 a focus indicator needs.
-- **Type.** Manrope 400/600/800 and JetBrains Mono 400/500, self-hosted. Sizes are 11 (legend), 13 (data), 14 (small), 17 (body), 24, 28/32 (readouts), 40 (pattern name). Legends are uppercase mono at +6% tracking, never below 11 px.
+- **Type.** Manrope 400/600/800 and Roboto Mono 400/500, self-hosted. Sizes are 11 (legend), 13 (data), 14 (small), 17 (body), 24, 28/32 (readouts), 40 (pattern name). Legends are uppercase mono at +6% tracking, never below 11 px.
 - **Colour.** Paper theme tokens. `ink-muted` is used only on `surface`; on `surface-2` (the export rail and selected step) secondary text is `ink-2`, because muted text there falls under 4.5:1.
 - **Space.** Use the 4 px steps up to 32, then 48/64/96. Hairlines are 1 px; `radius-0` everywhere.
 - **Controls.** Buttons are square, mono and uppercase, 44 px tall. Primary is an ink fill and secondary is an outline. Drag handles are 12 px squares with at least a 24 px hit area (44 px on touch).

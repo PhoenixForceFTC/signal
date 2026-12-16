@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EvidenceTag } from "../components/Brand";
 import { patternSlug, studioHref } from "../domain/handoff";
 import { javaClassName } from "../domain/java";
@@ -9,9 +9,9 @@ import { PREVIEW_SUPPORT, ROBOT_SUPPORT } from "../preview/support";
 import { channelState } from "../spatial/channels";
 import { HowItWorks } from "./HowItWorks";
 import { clamp01 } from "./motion";
-import { GlyphPlayer, LeaveCurtain, MotionToggle, PatternScope, REPO, SiteFooter, SiteMasthead, useLeave, Words } from "./Site";
+import { GlyphPlayer, MotionToggle, PatternScope, REPO, SiteFooter, SiteMasthead, Words } from "./Site";
 import { StageView } from "./stage/StageView";
-import { useInView, useMotion, usePageVisible, usePatternLoop, useRevealAll } from "./useMotion";
+import { useInView, useMotion, usePageVisible, usePatternLoop } from "./useMotion";
 
 const STUDIO = "./studio/";
 const START = "./start/";
@@ -20,8 +20,6 @@ const START = "./start/";
 const LONGEST_MS = Math.max(...PRESETS.map(totalDurationMs));
 const GLYPH_PX = 120;
 const ENDGAME = PRESETS.find((pattern) => pattern.name === "Endgame") ?? LEARN_PATTERN;
-
-const nth = (index: number) => ({ "--i": index }) as CSSProperties;
 
 /**
  * The homepage. Its motion is the product's: the hero plays Object acquired on a 3D controller
@@ -34,18 +32,15 @@ export function HomePage() {
   const heroClass = javaClassName(hero.name);
   const motion = useMotion();
   const visible = usePageVisible();
-  const leave = useLeave(motion);
-  const main = useRef<HTMLElement>(null);
   const heroSection = useRef<HTMLElement>(null);
   const heroInView = useInView(heroSection, { threshold: 0.2 });
   const [settled, setSettled] = useState(false);
   const turn = useRef(0);
   const wake = useRef<(() => void) | null>(null);
-  useRevealAll(main);
 
-  // The first play waits for the headline and the controller to arrive.
+  // The first play waits for the headline and the scope's bars to arrive.
   useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(true), 1500);
+    const timer = window.setTimeout(() => setSettled(true), 900);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -72,7 +67,7 @@ export function HomePage() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <SiteMasthead home="./" progress>
+      <SiteMasthead home="./">
         <nav aria-label="Main" className="site-nav">
           <a href="#how">How it works</a>
           <a href="#patterns">Patterns</a>
@@ -85,39 +80,39 @@ export function HomePage() {
           </a>
         </nav>
         <MotionToggle />
-        <a className="button" href={STUDIO} onClick={leave.follow("Studio")}>
+        <a className="button" href={STUDIO}>
           Open Studio
         </a>
       </SiteMasthead>
 
-      <main id="main" className="site-main" ref={main}>
+      <main id="main" className="site-main">
         <section className="hero" ref={heroSection} aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="legend hero-arrive" style={nth(0)}>
+            <p className="legend">
               LAB–001 · Open source · For FTC teams
             </p>
             <h1 id="hero-title">
               <Words text="Feel what your robot knows." accent="Feel" />
             </h1>
-            <p className="lede hero-arrive" style={nth(4)}>
+            <p className="lede">
               Design controller rumble in your browser, feel it, then paste one Java file into TeamCode. Your driver keeps their
               eyes on the field. No account, no install.
             </p>
-            <div className="hero-actions hero-arrive" style={nth(5)}>
-              <a className="button primary" href={START} onClick={leave.follow("Start")}>
-                Start a pattern →
+            <div className="hero-actions">
+              <a className="button primary" href={START}>
+                Start a pattern
               </a>
-              <a className="button" href={studioHref(STUDIO, { learn: true })} onClick={leave.follow("the guided tour")}>
+              <a className="button" href={studioHref(STUDIO, { learn: true })}>
                 Learn it in <span className="duration">90 s</span>
               </a>
             </div>
-            <p className="hero-note hero-arrive" style={nth(6)}>
+            <p className="hero-note">
               Three questions, then Studio opens with your pattern ready to play.
             </p>
           </div>
 
           <div className="hero-figure">
-            <div className="hero-figure-head legend hero-arrive" style={nth(2)}>
+            <div className="hero-figure-head legend">
               <span>
                 <span className="legend-number">03</span> Experience · {hero.name}
               </span>
@@ -140,7 +135,7 @@ export function HomePage() {
               elapsedMs={loop.elapsedMs}
               label={`${hero.name}: three steps over ${heroMs} milliseconds, rising from light to full strength.`}
             />
-            <div className="hero-figure-foot hero-arrive" style={nth(7)}>
+            <div className="hero-figure-foot">
               <button
                 type="button"
                 className="play"
@@ -160,7 +155,7 @@ export function HomePage() {
         <HowItWorks motion={motion} />
 
         <section className="site-section split opmode-section" aria-labelledby="opmode-title">
-          <div className="section-head" data-reveal="">
+          <div className="section-head">
             <p className="legend">
               <span className="legend-number">04</span> Export
             </p>
@@ -170,21 +165,21 @@ export function HomePage() {
               that want priorities and cooldowns can use SIGNAL Core instead.
             </p>
           </div>
-          <div className="opmode" data-reveal="" style={nth(1)}>
+          <div className="opmode">
             <pre>
               <code>
-                <span className="code-line code-muted" style={nth(0)}>
+                <span className="code-line code-muted">
                   {"// when the intake closes on a game piece"}
                 </span>
-                <span className="code-line" style={nth(1)}>
+                <span className="code-line">
                   {"if (intake.hasGamePiece() && !hadOne) {"}
                 </span>
-                <span className="code-line" style={nth(2)}>
+                <span className="code-line">
                   {"    gamepad1.runRumbleEffect("}
                   <strong>{heroClass}</strong>
                   {".EFFECT);"}
                 </span>
-                <span className="code-line" style={nth(3)}>
+                <span className="code-line">
                   {"}"}
                 </span>
               </code>
@@ -213,24 +208,24 @@ export function HomePage() {
         </section>
 
         <section id="patterns" className="site-section" aria-labelledby="patterns-title">
-          <div className="section-head row" data-reveal="">
+          <div className="section-head row">
             <h2 id="patterns-title">{PRESETS.length} patterns to start from</h2>
             <p className="legend">Drawn at true length · one scale · point at one to run it at its real speed</p>
           </div>
           <div className="preset-groups">
-            {PRESET_GROUPS.map((group, g) => (
+            {PRESET_GROUPS.map((group) => (
               <div key={group.title} className="preset-group">
-                <h3 className="legend" data-reveal="" style={nth(g)}>
+                <h3 className="legend">
                   {group.title}
                 </h3>
                 <ul>
-                  {group.patterns.map((pattern, i) => (
-                    <li key={pattern.name} data-reveal="" style={nth(g + i + 1)}>
+                  {group.patterns.map((pattern) => (
+                    <li key={pattern.name}>
                       <a
                         className="preset-row"
                         href={studioHref(STUDIO, { pattern })}
                         data-slug={patternSlug(pattern.name)}
-                        onClick={leave.follow("Studio")}
+                       
                       >
                         <span className="preset-name">{pattern.name}</span>
                         <span className="preset-glyph">
@@ -247,7 +242,7 @@ export function HomePage() {
         </section>
 
         <section id="checked" className="site-section split" aria-labelledby="checked-title">
-          <div className="section-head" data-reveal="">
+          <div className="section-head">
             <p className="legend">How far it has been checked</p>
             <h2 id="checked-title">Nothing has been felt on a robot yet.</h2>
             <p>
@@ -265,7 +260,7 @@ export function HomePage() {
               </li>
             </ul>
           </div>
-          <div className="table-scroll" data-reveal="" style={nth(1)}>
+          <div className="table-scroll">
             <table className="support-table site-table">
               <thead>
                 <tr>
@@ -275,8 +270,8 @@ export function HomePage() {
                 </tr>
               </thead>
               <tbody>
-                {[...ROBOT_SUPPORT, ...PREVIEW_SUPPORT].map((row, i) => (
-                  <tr key={row.name} style={nth(i)}>
+                {[...ROBOT_SUPPORT, ...PREVIEW_SUPPORT].map((row) => (
+                  <tr key={row.name}>
                     <th scope="row">{row.name}</th>
                     <td>
                       {row.works}
@@ -293,11 +288,10 @@ export function HomePage() {
           </div>
         </section>
 
-        <Closing motion={motion} visible={visible} follow={leave.follow} />
+        <Closing motion={motion} visible={visible} />
       </main>
 
       <SiteFooter studio={STUDIO} />
-      <LeaveCurtain to={leave.leaving?.to ?? null} />
     </>
   );
 }
@@ -306,15 +300,7 @@ export function HomePage() {
  * The page ends on Endgame, the pattern that says time is running out: its steps rise when the
  * section comes into view, it plays once, and the invitation stands beside it.
  */
-function Closing({
-  motion,
-  visible,
-  follow,
-}: {
-  motion: boolean;
-  visible: boolean;
-  follow: ReturnType<typeof useLeave>["follow"];
-}) {
+function Closing({ motion, visible }: { motion: boolean; visible: boolean }) {
   const section = useRef<HTMLElement>(null);
   const seen = useInView(section, { threshold: 0.45, once: true });
   const [risen, setRisen] = useState(false);
@@ -322,7 +308,7 @@ function Closing({
 
   useEffect(() => {
     if (!seen) return;
-    const timer = window.setTimeout(() => setRisen(true), 1100);
+    const timer = window.setTimeout(() => setRisen(true), 900);
     return () => window.clearTimeout(timer);
   }, [seen]);
 
@@ -343,10 +329,10 @@ function Closing({
       <div className="closing-copy">
         <h2 id="closing-title">Make your first pattern.</h2>
         <div className="hero-actions">
-          <a className="button primary" href={START} onClick={follow("Start")}>
-            Start a pattern →
+          <a className="button primary" href={START}>
+            Start a pattern
           </a>
-          <a className="button" href={STUDIO} onClick={follow("Studio")}>
+          <a className="button" href={STUDIO}>
             Open Studio
           </a>
         </div>

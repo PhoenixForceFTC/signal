@@ -18,7 +18,7 @@ import java.util.Map;
  * Event jammed = signal.register("jammed", Patterns.MECHANISM_JAMMED).priority(Priority.HIGH);
  *
  * // In the loop:
- * signal.when(acquired, intake.hasArtifact());
+ * signal.when(acquired, intake.hasGamePiece());
  * signal.when(jammed, intake.isJammed());
  * signal.update();
  *

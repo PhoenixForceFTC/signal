@@ -1,0 +1,56 @@
+name: Hardware report
+description: You tried SIGNAL on a real controller, phone or robot. Tell us what you felt, good or bad.
+title: "Hardware report: "
+labels: ["hardware report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Nothing in SIGNAL has been felt on real hardware by its authors yet, so every report helps.
+        Please use team numbers, not students' names.
+  - type: dropdown
+    id: where
+    attributes:
+      label: What did you try?
+      options:
+        - Studio's preview, in a browser, with a controller connected to the computer
+        - Studio's preview, on a phone (vibration)
+        - Java exported from Studio, on a robot
+        - SIGNAL Core, on a robot
+    validations:
+      required: true
+  - type: input
+    id: controller
+    attributes:
+      label: Controller
+      placeholder: e.g. Sony DualShock 4, Xbox One controller
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Browser and computer, or FTC SDK version and Driver Station
+      placeholder: e.g. Chrome on Windows 11, or FTC SDK 12.0.0 with a REV Driver Hub
+    validations:
+      required: true
+  - type: input
+    id: patterns
+    attributes:
+      label: Which patterns?
+      placeholder: e.g. Object acquired, Endgame, or "all 12 presets"
+  - type: dropdown
+    id: felt
+    attributes:
+      label: Did it feel like the preview?
+      options:
+        - "Yes"
+        - Partly
+        - "No"
+        - Nothing happened
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What did you notice?
+      description: Timing, strength, which motor, anything that surprised you. Telemetry or logs help.

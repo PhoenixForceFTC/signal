@@ -42,7 +42,7 @@ All methods return at once. None sleeps, waits or starts a thread. Call them fro
 
 ```java
 Event acquired = signal.register("acquired", Patterns.DOUBLE_TAP); // init
-signal.when(acquired, intake.hasArtifact());                       // loop
+signal.when(acquired, intake.hasGamePiece());                      // loop
 ```
 
 ### Stopping

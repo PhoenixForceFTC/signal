@@ -486,6 +486,7 @@ export function App() {
       </header>
 
       <main className="workspace">
+        <h1 className="visually-hidden">SIGNAL Studio</h1>
         <Library
           groups={PRESET_GROUPS}
           reference={VOCABULARY_GROUP}

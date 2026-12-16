@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 /**
  * Start's opening, about two seconds, once per browser session and only with Motion on.
  * The SIGNAL glyph's modules rise, a playhead plays them like a pattern (each one swells and
- * glows as it is played, then fades back to ink), and the paper lifts while the glyph flies
+ * turns orange as it is played, then fades back to ink), and the paper lifts while the glyph flies
  * into the masthead. Any key, click, touch or scroll skips straight to the page.
  *
  * Only drawn: the page underneath is complete and readable by screen readers the whole time.
@@ -83,7 +83,7 @@ export function StartIntro({ onLift, onDone }: { onLift: () => void; onDone: () 
           <span className="intro-playhead" />
         </div>
         <span className="intro-rule" />
-        <p className="intro-line">Three questions. Then Studio opens with your pattern.</p>
+        <p className="intro-line">Three questions, then Studio opens with your pattern.</p>
       </div>
       <p className="legend intro-skip">
         <span className="intro-skip-key">Press any key to skip</span>

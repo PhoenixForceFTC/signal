@@ -3,9 +3,9 @@
  * so the step into Studio looks like the same instrument. Pages to read, so headings are larger
  * than in the editor. One orange, and it means live: the playing step, the playhead, the lamp.
  *
- * Motion follows docs/design/motion.md. Everything that arrives or moves on its own is written
- * under html[data-motion="on"], which the page sets before its first render: with Motion off
- * every page is complete and still.
+ * Motion follows docs/design/motion.md. Everything that moves on its own is written under
+ * html[data-motion="on"], which the page sets before its first render: with Motion off every
+ * page is complete and still.
  */
 
 :root {
@@ -49,6 +49,7 @@ a:hover { color: var(--signal-text); }
   border-top: 1px solid var(--ink); padding: var(--space-8) clamp(16px, 4vw, 48px) 48px;
 }
 .site-footer-who { display: grid; gap: var(--space-2); flex: 1 1 320px; max-width: 46em; font-size: 14px; color: var(--ink-2); }
+.site-footer-legal { font-size: 13px; color: var(--ink-muted); }
 .site-footer-links { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); font: 500 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .stage-credit { font-size: 12px; color: var(--ink-muted); }
 .stage-credit a { color: inherit; }
@@ -234,7 +235,7 @@ a:hover { color: var(--signal-text); }
 .dg-export pre code { font-size: inherit; }
 .dg-caret { display: inline-block; width: 0.6em; height: 1.15em; margin-bottom: -0.2em; background: var(--ink); }
 .dg-export-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
-.dg-saved { font-size: 13px; color: var(--ink-2); opacity: 0; transform: translateY(6px); transition: opacity var(--slow) var(--ease-out), transform 700ms var(--ease-out); }
+.dg-saved { font-size: 13px; color: var(--ink-2); opacity: 0; transform: translateY(6px); transition: opacity 240ms var(--ease), transform 240ms var(--ease); }
 .dg-saved[data-on] { opacity: 1; transform: none; }
 .dg-saved .mono { font-size: 12px; }
 
@@ -347,6 +348,8 @@ a:hover { color: var(--signal-text); }
 .start-output { display: flex; align-items: center; gap: var(--space-2); font: 500 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .start-output[data-state="live"] .lamp-light { background: var(--signal); border-color: var(--signal); }
 .start-output-note { font-size: 13px; color: var(--ink-muted); }
+.start-help { border-top: 1px solid var(--rule); padding-top: var(--space-3); }
+.start-help summary { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; }
 
 /* ---------- Start's opening ---------- */
 .intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; }
@@ -378,79 +381,39 @@ a:hover { color: var(--signal-text); }
 /* The masthead's glyph waits for the big one to land on it. */
 html[data-intro] .site-wordmark .glyph { opacity: 0; }
 
-/* ---------- Leaving: the paper closes over the page and names where it is going ---------- */
-.curtain {
-  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--surface);
-  opacity: 0; visibility: hidden; transition: opacity 240ms var(--ease), visibility 0s linear 240ms;
-}
-.curtain[data-open] { opacity: 1; visibility: visible; transition: opacity 240ms var(--ease); }
-.curtain-mark { display: grid; justify-items: center; gap: var(--space-4); }
-.curtain-rule { display: block; width: 180px; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
-.curtain[data-open] .curtain-rule { transform: scaleX(1); transition: transform 460ms var(--ease-out) 60ms; }
-
-/* ---------- Motion. All of it stops with Motion off. ---------- */
+/* ---------- Motion. All of it stops with Motion off. ----------
+   Only things that play a pattern, or show one being made, move on their own. Text and
+   sections are simply there: nothing fades up on scroll. */
 html[data-motion="on"] {
-  /* Homepage sections: arrive once, as they first come into view, then stay still. */
-  & .site-main [data-reveal] { transition: opacity 900ms var(--ease-out), transform 1100ms var(--ease-out); transition-delay: calc(min(var(--i, 0), 10) * 60ms); }
-  & .site-main [data-reveal]:not([data-inview]) { opacity: 0; transform: translateY(28px); }
-
-  /* The masthead glyph's modules rise once (homepage), and a hairline under it shows how far down the page you are. */
-  & .site-masthead[data-progress] .glyph rect { animation: module-rise 900ms var(--ease-out) both; }
-  & .site-masthead[data-progress] .glyph rect:nth-child(2) { animation-delay: 60ms; }
-  & .site-masthead[data-progress] .glyph rect:nth-child(3) { animation-delay: 120ms; }
-  & .site-masthead[data-progress] .glyph rect:nth-child(4) { animation-delay: 180ms; }
-  & .site-masthead[data-progress] .glyph rect:nth-child(5) { animation-delay: 240ms; }
-
-  /* Hero: the headline rises word by word, "Feel" buzzes once like a double tap, the rest follows. */
-  & .hero .word { animation: word-rise 1000ms var(--ease-out) both; animation-delay: calc(140ms + var(--i) * 70ms); }
-  & .hero .word[data-accent] { animation: word-rise 1000ms var(--ease-out) both, buzz 250ms linear 1500ms; animation-delay: calc(140ms + var(--i) * 70ms), 1500ms; }
-  & .hero-arrive { animation: arrive 1000ms var(--ease-out) both; animation-delay: calc(300ms + var(--i) * 80ms); }
-  & .hero-stage { animation: stage-arrive 1400ms var(--ease-out) 250ms both; }
-  & .hero .scope-step { animation: bar-rise 1100ms var(--ease-out) both; animation-delay: calc(650ms + var(--i) * 90ms); }
+  /* Hero: the headline rises once, and "Feel" gives one double tap. */
+  & .hero .word { animation: word-rise 640ms var(--ease-out) both; animation-delay: calc(80ms + var(--i) * 50ms); }
+  & .hero .word[data-accent] { animation: word-rise 640ms var(--ease-out) both, buzz 250ms linear 900ms; animation-delay: calc(80ms + var(--i) * 50ms), 900ms; }
+  /* The hero's bars grow from the baseline before Object acquired first plays. */
+  & .hero .scope-step { animation: bar-rise 600ms var(--ease-out) both; animation-delay: calc(200ms + var(--i) * 60ms); }
 
   /* How it works: on a phone each diagram fades in with its step. */
-  & .how-inline .how-diagram { opacity: 0; transition: opacity 600ms var(--ease-out); }
+  & .how-inline .how-diagram { opacity: 0; transition: opacity 300ms var(--ease); }
   & .how-inline .how-diagram[data-active] { opacity: 1; }
-
-  /* OpMode: the code writes itself in line by line; the class name is underlined as it lands. */
-  & .opmode .code-line { animation: arrive-x 700ms var(--ease-out) both; animation-play-state: paused; animation-delay: calc(300ms + var(--i) * 110ms); }
-  & .opmode[data-inview] .code-line { animation-play-state: running; }
-  & .opmode strong { background-size: 0% 2px; transition: background-size 900ms var(--ease-out) 900ms; }
-  & .opmode[data-inview] strong { background-size: 100% 2px; }
 
   /* Presets: point at one and a line crosses its glyph at the pattern's real speed. */
   & :is(.preset-row, .choice):is(:hover, :focus-visible, :focus-within) .glyph-sweep { animation: glyph-sweep var(--sweep-ms) linear; }
 
-  /* Evidence marks land after their rows. */
-  & .table-scroll .evidence-mark { transition: transform 600ms var(--ease-out); transition-delay: calc(400ms + var(--i, 0) * 70ms); }
-  & .table-scroll:not([data-inview]) .evidence-mark { transform: scale(0); }
-
-  /* Closing: Endgame's steps rise as the section arrives, then it plays once. */
+  /* Closing: Endgame builds in three steps as the section arrives, then plays once. */
   & .closing:not([data-seen]) .scope-step { transform: scaleY(0); }
-  & .closing[data-seen] .scope-step { animation: bar-rise 1100ms var(--ease-out) both; animation-delay: calc(var(--i) * 140ms); }
-  & .closing:not([data-seen]) :is(.closing-copy, .closing-band > .legend) { opacity: 0; transform: translateY(20px); }
-  & .closing :is(.closing-copy, .closing-band > .legend) { transition: opacity 900ms var(--ease-out) 300ms, transform 1100ms var(--ease-out) 300ms; }
+  & .closing[data-seen] .scope-step { animation: bar-rise 600ms var(--ease-out) both; animation-delay: calc(var(--i) * 140ms); }
 
   /* The 3D stage's labels appear once the controller has. */
-  & .stage[data-3d] .stage-pin[data-placed] { animation: fade 700ms var(--ease-out) 500ms both; }
+  & .stage[data-3d] .stage-pin[data-placed] { animation: fade 300ms var(--ease) 300ms both; }
 
-  /* Start: the question arrives word by word and row by row, after the opening if there is one. */
-  & .start [data-reveal] { animation: arrive 900ms var(--ease-out) both; animation-delay: calc(80ms + var(--i, 0) * 45ms); }
-  & .start .word { animation: word-rise 900ms var(--ease-out) both; animation-delay: calc(40ms + var(--i) * 55ms); }
-  & .start:not([data-ready]) :is([data-reveal], .word) { animation-play-state: paused; }
-  & .start-code .code-line { animation: arrive-x 600ms var(--ease-out) both; animation-delay: calc(120ms + var(--i) * 60ms); }
-  & .start-question[data-leaving] { opacity: 0; transform: translateY(-14px); transition: opacity 180ms var(--ease), transform 200ms var(--ease); }
-  & .start-progress li[aria-current="step"] { animation: underline 600ms var(--ease-out) both; }
+  /* Start: each question fades in whole, after the opening if there is one, and fades out before the next. */
+  & .start-question { animation: fade 240ms var(--ease) both; }
+  & .start:not([data-ready]) .start-question { animation-play-state: paused; }
+  & .start-question[data-leaving] { opacity: 0; transition: opacity 120ms var(--ease); }
 }
 
-@keyframes arrive { from { opacity: 0; transform: translateY(22px); } }
-@keyframes arrive-x { from { opacity: 0; transform: translateX(-10px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes word-rise { from { transform: translateY(108%); } }
-@keyframes module-rise { from { transform: scaleY(0); } }
 @keyframes bar-rise { from { transform: scaleY(0); } }
-@keyframes stage-arrive { from { opacity: 0; transform: translateY(24px) scale(0.98); } }
-@keyframes underline { from { border-bottom-color: transparent; } }
 @keyframes glyph-sweep {
   from { opacity: 1; left: 0; }
   96% { opacity: 1; left: var(--sweep-to); }
@@ -467,19 +430,10 @@ html[data-motion="on"] {
   92% { translate: 1.5px 0; }
 }
 
-/* Scroll position as a hairline under the homepage masthead, where the browser can tie it to the scroll itself. */
-@supports (animation-timeline: scroll()) {
-  html[data-motion="on"] .site-masthead[data-progress]::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink);
-    transform-origin: 0 50%; animation: page-progress linear both; animation-timeline: scroll(root block);
-  }
-  @keyframes page-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-}
-
 /* Printed, everything is simply there. */
 @media print {
-  [data-reveal], .word, .scope-step { opacity: 1 !important; transform: none !important; animation: none !important; }
-  .intro, .curtain, .stage-3d, .stage-pins { display: none !important; }
+  .start-question, .word, .scope-step { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .intro, .stage-3d, .stage-pins { display: none !important; }
 }
 
 /* ---------- Narrower screens ---------- */
@@ -526,7 +480,6 @@ html[data-motion="on"] {
   .site-table tbody th, .site-table td:last-child { width: auto; }
 
   .site-masthead { position: static; column-gap: var(--space-4); }
-  .site-masthead[data-progress]::after { display: none; }
   /* Start on a phone: the name and Skip on one row, the steps and Motion on the next, at any width. */
   .site-masthead:has(.start-progress) {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
@@ -539,7 +492,7 @@ html[data-motion="on"] {
   .start { padding-top: var(--space-4); gap: var(--space-6); }
   /* On a phone the preview is a compact strip above the question: the stage, then name and Play, then the scope. */
   .start-preview {
-    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "stage stage" "title play" "scope scope";
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "stage stage" "title play" "scope scope" "help help";
     gap: var(--space-2) var(--space-4); padding-top: var(--space-2); border-top-width: 2px;
   }
   .start-preview-head, .start-title-desc, .start-play-info { display: none; }
@@ -547,6 +500,7 @@ html[data-motion="on"] {
   .start-title { grid-area: title; align-self: center; }
   .start-title-name { font-size: 22px; }
   .start-preview .scope { grid-area: scope; }
+  .start-help { grid-area: help; padding-top: var(--space-1); }
   .start-preview .scope-plot { height: 56px; }
   .start-play { grid-area: play; display: flex; padding: 0; }
   .start-play .play { min-width: 96px; min-height: 44px; }

@@ -19,6 +19,7 @@
  *   (the KHR_mesh_quantization extension, which three's GLTFLoader reads).
  *
  * No dependencies: a .glb is a small header, a JSON description and one binary buffer.
+ * Then compress the result with scripts/compress-model.mjs, which the site expects.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 

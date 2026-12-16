@@ -28,9 +28,9 @@ const CLASS_NAME = javaClassName(PATTERN.name);
 const TEAMCODE = "TeamCode/…/teamcode/";
 
 const STEPS = [
-  { n: 1, name: "Choose", text: "Start from a preset drawn at its true length, or from a blank pulse. Fifteen are built in." },
+  { n: 1, name: "Choose", text: `Start from one of the ${PRESETS.length} presets, each drawn at its true length, or from a blank pulse.` },
   { n: 2, name: "Customize", text: "Height is strength, width is time. Drag a step's top edge or its right edge, or type exact values." },
-  { n: 3, name: "Experience", text: "Play it on a controller, a phone or the screen. No hardware needed to start." },
+  { n: 3, name: "Experience", text: "Play it on a gamepad, a phone or the controller on screen. You can start without any hardware." },
   { n: 4, name: "Export", text: "Copy one Java file for the FTC SDK, or a pattern for SIGNAL Core, and save it in TeamCode." },
 ] as const;
 
@@ -61,10 +61,10 @@ export function HowItWorks({ motion }: { motion: boolean }) {
   return (
     <section id="how" className="how" ref={section} aria-labelledby="how-title" data-wide={wide || undefined}>
       <div className="how-inner">
-        <div className="section-head how-head" data-reveal="">
+        <div className="section-head how-head">
           <p className="legend">How it works</p>
-          <h2 id="how-title">Four actions, one screen</h2>
-          <p>Studio is a single screen. A first pattern takes about 30 seconds.</p>
+          <h2 id="how-title">A first pattern takes about 30 seconds</h2>
+          <p>All four steps happen on the same screen in Studio.</p>
         </div>
         <ol className="how-steps">
           {STEPS.map((step, index) => (
@@ -77,7 +77,7 @@ export function HowItWorks({ motion }: { motion: boolean }) {
                 blocks.current[index] = element;
               }}
             >
-              <div className="how-step-copy" data-reveal="">
+              <div className="how-step-copy">
                 <p className="how-number" aria-hidden="true">
                   0{step.n}
                 </p>

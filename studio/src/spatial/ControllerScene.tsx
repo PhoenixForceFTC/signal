@@ -3,6 +3,7 @@ import { use, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RIPPLE_INTERVAL_MS, ripplesDue, type ChannelState } from "./channels";
 import modelUrl from "./assets/controller.glb?url";
 
@@ -67,7 +68,7 @@ let modelPromise: Promise<Model> | null = null;
 
 /** Loads the model once per page. A failure reaches SceneBoundary, which shows 2D instead. */
 function loadModel(): Promise<Model> {
-  modelPromise ??= new GLTFLoader().loadAsync(modelUrl).then((gltf) => {
+  modelPromise ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl).then((gltf) => {
     const part = (name: keyof Model) => {
       const mesh = gltf.scene.getObjectByName(name);
       if (!(mesh instanceof THREE.Mesh)) throw new Error(`The controller model has no "${name}" part.`);

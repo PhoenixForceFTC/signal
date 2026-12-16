@@ -16,7 +16,7 @@ import org.labs10100.signal.SignalLog;
  * signal.register("jammed", Patterns.MECHANISM_JAMMED).priority(Priority.HIGH);
  *
  * while (opModeIsActive()) {
- *     signal.when("acquired", intake.hasArtifact());
+ *     signal.when("acquired", intake.hasGamePiece());
  *     signal.when("jammed", intake.isJammed());
  *     signal.update();
  * }

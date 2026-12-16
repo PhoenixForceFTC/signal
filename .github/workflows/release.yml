@@ -1,0 +1,31 @@
+name: Release
+
+# Pushing a version tag (git tag v0.2.0, then git push origin v0.2.0) makes a DRAFT release with
+# SIGNAL Core attached as a zip. Nothing is public until someone presses Publish on GitHub, so
+# paste the version's notes from CHANGELOG.md into the draft first.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    name: Draft the release with SIGNAL Core attached
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Teams unzip this into TeamCode/src/main/java/ (docs/core/installation.md), so it holds
+      # org/labs10100/... exactly as in the repository and nothing else.
+      - name: Zip SIGNAL Core
+        working-directory: core/src/main/java
+        run: zip -r "$GITHUB_WORKSPACE/signal-core-$GITHUB_REF_NAME.zip" org/labs10100
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" "signal-core-$GITHUB_REF_NAME.zip"
+          --draft --verify-tag --title "SIGNAL $GITHUB_REF_NAME"
+          --notes "Draft: paste this version's notes from CHANGELOG.md before publishing."

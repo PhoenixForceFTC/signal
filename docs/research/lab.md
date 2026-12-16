@@ -65,7 +65,7 @@ Accuracy counts timeouts as wrong. Recognition times use correct answers only.
 
 ## Page design
 
-Lab shares Studio's design system (paper, ink, Manrope and JetBrains Mono, square corners) but is laid out as a research page rather than an instrument:
+Lab shares Studio's design system (paper, ink, Manrope and Roboto Mono, square corners) but is laid out as a research page rather than an instrument:
 
 - **Masthead:** the SIGNAL glyph, "SIGNAL Lab", an *Experimental* tag and "Back to Studio".
 - **Protocol first:** consent and the meaning of the times sit at the top of every visit, as two ruled notes.
