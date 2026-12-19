@@ -3,7 +3,7 @@ An open-source haptic feedback toolkit for FTC. Design, customize, and integrate
 
 **Feel what your robot knows.**
 
-**Try it:** [phoenixforceftc.github.io/signal](https://phoenixforceftc.github.io/signal/). Nothing to install, no account.
+**Try it:** [https://signal-gules-one.vercel.app]. Nothing to install, no account.
 
 Drivers watch the field, not the Driver Station screen. A controller that rumbles differently for "target locked" and "endgame" tells them what the robot knows without making them look away. SIGNAL aims to make that easy for every FTC team, whatever their programming experience.
 
